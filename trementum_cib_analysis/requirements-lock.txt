@@ -1,0 +1,16 @@
+# Зафиксированные версии зависимостей; в исходном архиве Python bytecode был создан CPython 3.13.
+# Перед установкой проверьте `python --version`; установка: pip install -r requirements-lock.txt
+pandas==3.0.6
+numpy==2.5.4
+scipy==1.18.1
+scikit-learn==1.9.1
+networkx==3.7
+matplotlib==3.11.2
+PyYAML==6.0.3
+pydantic==2.14.4
+reportlab==5.0.1
+pillow==13.0.0.post1
+pytest==9.2.0
+environs==15.2.0
+marshmallow==4.4.0
+python-dotenv==1.2.4

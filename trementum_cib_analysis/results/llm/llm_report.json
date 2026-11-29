@@ -1,0 +1,37 @@
+{
+  "n": 100,
+  "ok_rate": 0.99,
+  "fallback_rate": 0.01,
+  "grounded_rate": 0.99,
+  "grounded_n": 99,
+  "model_response_n": 100,
+  "accepted_llm_grounded_rate": 1.0,
+  "grounding_rejected_n": 1,
+  "cache_hit_rate": 0.0,
+  "mean_attempts": 1.0,
+  "prompt_tokens": 72718,
+  "completion_tokens": 14105,
+  "vs_rules": {
+    "n": 100,
+    "accuracy": 0.58,
+    "kappa": 0.475
+  },
+  "vs_reference": {
+    "n": 100,
+    "accuracy": 0.78,
+    "kappa": 0.7269793993546786
+  },
+  "rules_vs_reference": {
+    "n": 100,
+    "accuracy": 0.55,
+    "kappa": 0.4375000000000001
+  },
+  "annotator": "simulated_consensus",
+  "selection": {
+    "mode": "validation_sample",
+    "offset": 0,
+    "limit": null,
+    "unique_texts": 100,
+    "consistency_runs": 1
+  }
+}

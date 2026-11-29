@@ -1,0 +1,200 @@
+# Все значения по умолчанию. Пользовательский config.yaml переопределяет только то, что указано.
+# Пороги можно задавать числом или правилом по данным: "q0.9" (перцентиль), "mad3" (медиана + 3*MAD).
+
+source:
+  type: csv                 # csv | sql
+  path: null                # путь к CSV
+  url: null                 # SQLAlchemy URL, напр. postgresql+psycopg://user:pass@host:5432/db
+  table: posts
+  csv:
+    encodings: [utf-8-sig, utf-8, cp1251, latin-1]   # пробуются по очереди
+    sep: auto               # auto = определить автоматически
+
+# Каноническое поле -> допустимые названия колонок (регистр, пробелы и знаки не важны)
+columns:
+  account_id:   [user id, account id, author id, page id, owner id]
+  account_name: [user name, account name, author name, page name, username, author]
+  account_url:  [user url, account url, profile url]
+  post_id:      [post id, message id, id]
+  post_url:     [post url, url, link]
+  text:         [text, message, content, caption, body]
+  timestamp:    [post created time, created time, created at, timestamp, datetime, date]
+  comments:     [comments count, comment count, comments]
+  shares:       [share count, shares count, shares, reposts]
+  reactions:    [reaction total count, reactions total, reaction count, reactions count, likes]
+  views:        [play count, video view count, view count, views, impressions]
+
+timezone: UTC               # для наивных (без пояса) меток времени
+
+preprocess:
+  unicode_form: NFKC        # приводит 𝐓𝐡𝐞 𝐇𝐮𝐦𝐚𝐧 -> The Human
+  # Цепочка шагов (порядок важен). Хэштеги вырезаются из сравниваемого текста, но учитываются отдельно (hashtag_overlap).
+  steps: [nfkc, drop_format_chars, small_caps, casefold, strip_urls, strip_mentions, strip_hashtags, strip_punct, collapse_ws]
+  hashtag_regex: "#\\w+"
+  min_text_chars: 15        # более короткие тексты не сравниваются (мемы типа "Z", "Fake news")
+
+similarity:
+  method: tfidf_char
+  ngram_range: [3, 5]
+  threshold: 0.85           # порог "почти-дубликата" (косинус)
+  sweep: 0.10               # на сколько снижать порог для проверки устойчивости
+
+detectors:
+  near_duplicate:
+    enabled: true
+    weight: 2.0
+    params: {min_shared_share: 0.5, min_partners: 3, min_posts: 5}
+  temporal_sync:
+    enabled: true
+    weight: 2.0
+    params: {window_sec: 300, min_days: 2, min_sync_posts: 5, min_partners: 2}
+  self_repetition:
+    enabled: true
+    weight: 1.0
+    params: {min_repeat_share: 0.5, min_posts: 5}
+  burst_posting:
+    enabled: true
+    weight: 1.5
+    params: {gap_sec: 120, min_burst_share: 0.3, min_posts: 10}
+  clock_regularity:
+    enabled: true
+    weight: 1.5
+    params: {min_posts: 10, min_zero_share: 0.10, max_p: 0.001, target_second: 0}
+  hashtag_overlap:
+    enabled: true
+    weight: 1.0
+    params: {min_similarity: 0.9, min_similar_accounts: 3, min_tagged_posts: 5}
+  name_similarity:
+    enabled: true
+    weight: 0.5
+    params: {min_similarity: 0.7, min_similar_names: 1, ngram_range: [2, 4]}
+  volume_reach_mismatch:
+    enabled: true
+    weight: 0.5
+    params: {min_posts: q0.5, max_median_views: q0.25}
+
+null_model:
+  enabled: true
+  n_permutations: 300
+  alpha: 0.05                     # применяется к p-значениям, скорректированным на число окон (Бенджамини-Хохберг)
+  seed: 42
+  windows: [10, 30, 60, 300, 600, 900, 1800, 3600, 21600, 86400]   # секунды
+  strategies: [within_day, shift_account_days, block_swap_day]    # см. cib/nullmodel.py
+  statistics: [pairs, events, links]   # pairs = пары; events = независимые кластеры; links = связи аккаунтов в кластерах (см. cib/nullmodel.py)
+  gate_statistic: links           # по какой статистике подтверждается синхронность (вес индикатора temporal_sync)
+  gate_strategies: [block_swap_day]  # индикатор temporal_sync получает вес, только если ЭТА модель отвергнута в его окне
+
+graph:
+  min_kinds: 1              # ребро должно подтверждаться >= N независимыми детекторами
+  min_edge_score: 0.3
+  min_cluster_size: 3
+  seed: 42
+  resolution: 1.0                # разрешение Louvain (больше - мельче кластеры)
+  edge_scale_quantile: 0.9       # вес ребра нормируется на этот квантиль (устойчиво к выбросам)
+
+scoring:
+  gate_by_null: [temporal_sync]   # вес индикатора обнуляется, если нулевая модель не отвергнута
+  # Независимые СЕМЕЙСТВА сигналов: внутри семейства засчитывается только самый весомый сработавший индикатор,
+  # чтобы коррелированные признаки (например, near_duplicate и self_repetition из одной матрицы сходства) не считались дважды.
+  families:
+    content:  [near_duplicate, self_repetition, hashtag_overlap]
+    timing:   [temporal_sync, burst_posting, clock_regularity]
+    identity: [name_similarity]
+    reach:    [volume_reach_mismatch]
+  tiers:                          # сверху вниз, побеждает первое выполненное правило; min_posts защищает от выводов по 1-3 постам
+    - {name: strong,   min_families: 2, min_score: 3.5, min_posts: 10, min_active_days: 3, require_family: [content, timing]}
+    - {name: moderate, min_families: 2, min_score: 2.0, min_posts: 5}
+    - {name: weak,     min_families: 1, min_score: 1.0}
+
+content:
+  # Словарь нарративов и тематические теги задаются в конфигурации конкретного проекта.
+  narratives: []
+  default_narrative: unclassified
+  tags: {}
+  validation:
+    sample_size: 100
+    per_class_cap: 20
+    seed: 42
+  min_template_posts: 3
+  mix_min_share: 0.15             # нарратив считается «постоянным» для аккаунта, если >= этой доли его постов
+  keyword_terms: 4                # слов в метке шаблона (KeywordLabeler)
+  keyword_max_df: 0.8
+  top_hashtags_per_template: 5
+  hashtag_table_size: 25
+  representative_chars: 300
+  top_templates: 12
+  stability_delta: 0.05           # порог сходства +- delta для оценки устойчивости кластеризации
+  labeler: keywords               # keywords | llm  (llm: см. раздел llm; без доступа к провайдеру - автоматический откат к keywords)
+
+llm:
+  # Провайдер выбирается здесь, ключи - ТОЛЬКО через переменные окружения (api_key_env - ИМЯ переменной, не сам ключ).
+  backend: openai_compatible      # openai_compatible (Ollama / Mistral / OpenRouter / vLLM) | anthropic | fallback (роутер по цепочке chain)
+  model: ""                       # напр. "llama3.1:8b" (Ollama), "mistral-small-latest", "meta-llama/llama-3.3-70b-instruct:free"
+  base_url: "http://localhost:11434/v1"   # Ollama; Mistral: https://api.mistral.ai/v1; OpenRouter: https://openrouter.ai/api/v1
+  api_key_env: ""                 # напр. MISTRAL_API_KEY; для локального Ollama не нужен
+  env_file: ""                    # backend=openrouter: путь к .env (пусто = .env в текущей папке); секреты и политика провайдера - там, см. .env.example
+  json_mode: json_schema          # json_schema | json_object | none (при отказе сервера - автоматическая деградация)
+  chain: []                       # для backend=fallback: [{backend: ..., model: ..., base_url: ..., api_key_env: ...}, ...]
+  temperature: 0                  # низкая температура = детерминированность
+  max_tokens: 250                 # лимит ответа ограничивает расходы
+  timeout_sec: 30
+  max_retries: 3                  # повторы при сбоях сети/лимитах и при невалидном JSON (с обратной связью модели)
+  backoff_sec: 1.5
+  min_interval_sec: 0             # пауза между запросами (бесплатные тарифы режут частоту)
+  grounding_min: 0.8              # доля цитаты, покрытая непрерывной последовательностью слов из поста
+  require_grounding: false        # true: метка с необоснованной цитатой заменяется запасной
+  cache_path: llm_cache.jsonl     # относительно output.dir
+  trace_path: llm_trace.jsonl
+  classify_posts: false           # true: LLM размечает все уникальные тексты постов (колонка narrative_llm)
+  max_texts: 700
+  task: "Classify a short social-media post using the narrative definitions supplied in this configuration."
+  stances: [neutral, unclear]
+  few_shot: []
+
+impact:
+  flag_tiers: [strong, moderate]
+  tier_order: [strong, moderate, weak]   # для сценариев "кумулятивно": только strong; +moderate; +weak
+  bootstrap: 1000
+  ci_level: 0.95                  # доверительный интервал бутстрэпа по аккаунтам
+  top_k: [2, 5]                   # концентрация: доля первых k аккаунтов
+  seed: 42
+
+output:
+  dir: out
+  language: en                    # язык подписей графиков и текстов доказательств: en | ru
+  suspicious_tiers: [strong, moderate, weak]
+  p_value_column: clock_regularity.p_value   # колонка с p-значением для CSV-выгрузки
+  tier_descriptions:
+    strong:   "High suspicion of scripted posting AND copied content (>=2 independent families incl. content and timing; >=10 posts on >=3 different days). Not proof of coordination between accounts: synchrony is not established"
+    moderate: "Medium: >=2 independent evidence families; >=5 posts"
+    weak:     "Low: a single evidence family (e.g. copied text only) - a hypothesis to verify, not a finding"
+  csv_metrics: [near_duplicate.shared_share, near_duplicate.partners, self_repetition.repeat_share, burst_posting.burst_share,
+                burst_posting.median_gap_sec, clock_regularity.zero_second_share, clock_regularity.p_value,
+                hashtag_overlap.similar_accounts, name_similarity.similar_names, volume_reach_mismatch.median_views, cluster_id]
+  # Альтернативное (невиновное) объяснение для каждого индикатора: попадает в колонку alt_explanation CSV.
+  alt_explanations:
+    near_duplicate:       "Viral copy-paste of a popular text by independent pages; shared template from a public source"
+    self_repetition:      "Routine re-posting of the same caption by one page (spam-like, but not evidence of a network)"
+    burst_posting:        "Batch upload or scheduling tool used by one page; a news burst"
+    clock_regularity:     "Scheduler or API publishing on whole minutes; says nothing about who runs several pages"
+    hashtag_overlap:      "Popular hashtag sets are copied by many pages chasing reach"
+    name_similarity:      "Pages named after the same brand or topic; fan pages; naming by imitation"
+    volume_reach_mismatch: "Low-quality or new page that posts a lot but is not recommended by the platform"
+  alt_explanation_default: "No indicator-specific alternative defined"
+  sql_url: null                   # если задан - результаты дополнительно пишутся в БД
+
+plots:                            # внешние события для аннотаций и параметры графиков (не из данных)
+  events: []                      # [{date: "YYYY-MM-DD", label: "..."}]
+  adoption_narrative: null
+  top_accounts_heatmap: 15
+  network_labels: 12
+  templates_top: 10
+
+plugins: []                       # внешние модули с дополнительными детекторами
+
+pipeline:
+  stages: [load, schema, dataset, detect, null_model, graph, score, content, impact, plots, export]
+  plots: [timeline, shares, null_model, network, templates, activity_heatmap]
+
+logging:
+  level: INFO

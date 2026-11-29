@@ -1,0 +1,7 @@
+{
+  "n": 100,
+  "accuracy": 0.55,
+  "accuracy_weighted_by_posts": 0.6197183098591549,
+  "cohen_kappa": 0.4375,
+  "annotator": "consensus"
+}

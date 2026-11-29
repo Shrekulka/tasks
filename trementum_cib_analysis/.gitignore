@@ -1,0 +1,25 @@
+# --- Секреты: НИКОГДА не коммитим ---
+.env
+.env.*
+!.env.example
+
+# --- Логи и данные ---
+logs/
+*.log
+
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# --- Редакторы и ОС ---
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

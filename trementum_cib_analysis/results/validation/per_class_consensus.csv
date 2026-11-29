@@ -1,0 +1,6 @@
+label,precision,recall,f1,support_human
+military_showcase,0.5,0.476,0.488,21
+protest_slogan,0.75,1.0,0.857,15
+religious_solidarity,0.65,0.591,0.619,22
+unclassified,0.35,0.467,0.4,15
+war_news,0.5,0.37,0.426,27

@@ -1,0 +1,6 @@
+,rule:military_showcase,rule:protest_slogan,rule:religious_solidarity,rule:unclassified,rule:war_news
+human:military_showcase,10,1,0,5,5
+human:protest_slogan,0,15,0,0,0
+human:religious_solidarity,1,0,13,6,2
+human:unclassified,0,0,5,7,3
+human:war_news,9,4,2,2,10

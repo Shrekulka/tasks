@@ -1,0 +1,101 @@
+post_id,narrative,stance,evidence_quote,confidence,grounding_score,grounded,ok,label_method,attempts,error,cache_hit,prompt_tokens,completion_tokens,model
+122170476734892374,military_showcase,unclear,irani Fighter jet,0.6,1.0,True,True,llm,1,,False,784,223,particle-ai/particle-1:free
+122147463590973282,protest_slogan,pro_protest,"People of Iran raise their voices for freedom, justice, and human rights",0.85,1.0,True,True,llm,1,,False,734,156,particle-ai/particle-1:free
+122171021240892374,protest_slogan,pro_protest,#WomanLifeFreedom,0.95,1.0,True,True,llm,1,,False,709,74,particle-ai/particle-1:free
+122171556644892374,protest_slogan,pro_protest,"People of Iran raise their voices for freedom, justice, and human rights",0.95,1.0,True,True,llm,1,,False,766,83,particle-ai/particle-1:free
+122149254530973282,religious_solidarity,neutral,The people of Iran are waiting for your help in Ramadan,0.8,1.0,True,True,llm,1,,False,716,128,particle-ai/particle-1:free
+780132165136338,military_showcase,pro_state,#lranJets #IranAirForce #lranWar,0.7,1.0,True,True,llm,1,,False,703,229,particle-ai/particle-1:free
+122098737459261508,military_showcase,pro_state,Officially Activates The DECENTRALIZED MOSAIC DEFENSE,0.8,1.0,True,True,llm,1,,False,816,234,particle-ai/particle-1:free
+122160048002806529,unclassified,unclear,#amazing #iran,0.85,1.0,True,True,llm,1,,False,692,82,particle-ai/particle-1:free
+25810203605317896,military_showcase,pro_state,"discipline, preparation, and life on the base",0.85,1.0,True,True,llm,1,,False,743,143,particle-ai/particle-1:free
+122100142947261508,war_news,neutral,Iran suffers an attack,0.75,1.0,True,True,llm,1,,False,737,120,particle-ai/particle-1:free
+122096752947208501,unclassified,unclear,Unknown tiktok aweme ID,0.85,1.0,True,True,llm,1,,False,704,54,particle-ai/particle-1:free
+122096903787212045,war_news,unclear,Iran Vs us navy fight,0.7,1.0,True,True,llm,1,,False,700,223,particle-ai/particle-1:free
+25819687521036171,religious_solidarity,neutral,We actually love peace,0.6,1.0,True,True,llm,1,,False,722,195,particle-ai/particle-1:free
+122101177107261508,religious_solidarity,neutral,Ya Allah...🇮🇷💯,0.8,1.0,True,True,llm,1,,False,705,140,particle-ai/particle-1:free
+122101185963261508,religious_solidarity,neutral,Bismillah.,0.8,1.0,True,True,llm,1,,False,704,191,particle-ai/particle-1:free
+122101190643261508,unclassified,unclear,Iran friend entry,0.6,1.0,True,True,llm,1,,False,699,97,particle-ai/particle-1:free
+122097450831212045,military_showcase,pro_state,Iran new missile,0.85,1.0,True,True,llm,1,,False,707,129,particle-ai/particle-1:free
+122094533139162291,religious_solidarity,neutral,Ramzan Mubarak 🇮🇷🇵🇰,0.9,1.0,True,True,llm,1,,False,701,118,particle-ai/particle-1:free
+122102026203261508,religious_solidarity,unclear,Allah Akbar,0.7,1.0,True,True,llm,1,,False,701,223,particle-ai/particle-1:free
+122160298586806529,religious_solidarity,neutral,#Asalamualaikum,0.7,1.0,True,True,llm,1,,False,692,125,particle-ai/particle-1:free
+25830109923327264,unclassified,unclear,Her smile remains intact,0.6,1.0,True,True,llm,1,,False,717,171,particle-ai/particle-1:free
+122118672111144108,protest_slogan,pro_protest,#IranProtests #StandWithIran,0.95,1.0,True,True,llm,1,,False,735,110,particle-ai/particle-1:free
+122098574733212045,military_showcase,pro_state,Iran military power,0.85,1.0,True,True,llm,1,,False,707,55,particle-ai/particle-1:free
+122169159308767288,war_news,pro_state,Iranian missiles break through Israel’s Iron Dome,0.85,1.0,True,True,llm,1,,False,714,184,particle-ai/particle-1:free
+122095815099162291,religious_solidarity,pro_state,Iran Zindabad,0.8,1.0,True,True,llm,1,,False,696,118,particle-ai/particle-1:free
+122099884035208501,military_showcase,pro_state,#IranJets #MilitaryAviation,0.85,1.0,True,True,llm,1,,False,708,99,particle-ai/particle-1:free
+122099887911208501,military_showcase,pro_state,#IranAirForce,0.75,1.0,True,True,llm,1,,False,702,110,particle-ai/particle-1:free
+122102733171261508,unclassified,unclear,Tel Aviv🔥🇮🇷💯,0.6,1.0,True,True,llm,1,,False,697,171,particle-ai/particle-1:free
+https://www.facebook.com/reel/1485937533047425/,military_showcase,pro_state,We are the chosen nation,0.7,1.0,True,True,llm,1,,False,720,225,particle-ai/particle-1:free
+900523216217254,military_showcase,pro_state,Iranian Female Fighter Pilots,0.9,1.0,True,True,llm,1,,False,730,85,particle-ai/particle-1:free
+122101108383212045,unclassified,unclear,We will not surrender,0.7,1.0,True,True,llm,1,,False,714,221,particle-ai/particle-1:free
+1271396255102161,war_news,neutral,Iran–Israel Tensions Explode,0.85,1.0,True,True,llm,1,,False,736,137,particle-ai/particle-1:free
+942741095361629,military_showcase,pro_state,Iran launches ballistic missile,0.85,1.0,True,True,llm,1,,False,699,224,particle-ai/particle-1:free
+122160712058806529,religious_solidarity,neutral,#Ramadan #mubarak #iran,0.85,1.0,True,True,llm,1,,False,702,226,particle-ai/particle-1:free
+1271761361732317,war_news,neutral,Iranian Missiles Fired Toward Tel Aviv,0.95,1.0,True,True,llm,1,,False,739,83,particle-ai/particle-1:free
+122169483320767288,war_news,neutral,Iranian fighter jets take off to retaliate against the attack,0.85,1.0,True,True,llm,1,,False,755,174,particle-ai/particle-1:free
+122103058683261508,military_showcase,unclear,Iran Missile,0.7,1.0,True,True,llm,1,,False,697,124,particle-ai/particle-1:free
+122098678401162291,unclassified,unclear,Pakistan 🇵🇰🇮🇷,0.7,1.0,True,True,llm,1,,False,697,93,particle-ai/particle-1:free
+122095323033075123,war_news,neutral,#IranIsraelWar #IranVsIsrael,0.7,1.0,True,True,llm,1,,False,742,107,particle-ai/particle-1:free
+943563811946024,unclassified,unclear,Sangat mengerikan,0.85,1.0,True,True,llm,1,,False,699,88,particle-ai/particle-1:free
+122169595514767288,military_showcase,unclear,#cityofmissile,0.6,1.0,True,True,llm,1,,False,705,146,particle-ai/particle-1:free
+122160823106806529,religious_solidarity,pro_state,#Allahuakbar #iran🇮🇷💪,0.7,1.0,True,True,llm,1,,False,700,136,particle-ai/particle-1:free
+122174992736892374,protest_slogan,pro_protest,"People of Iran raise their voices for freedom, justice, and human rights",0.95,1.0,True,True,llm,1,,False,739,122,particle-ai/particle-1:free
+25877354751936114,military_showcase,pro_state,Detik-detik rudal Fateh-110 meluncur dengan kekuatan penuh,0.95,1.0,True,True,llm,1,,False,730,102,particle-ai/particle-1:free
+122169662450767288,religious_solidarity,pro_state,Rusia stand with iran,0.8,1.0,True,True,llm,1,,False,708,159,particle-ai/particle-1:free
+122094640659052789,military_showcase,unclear,#military #army,0.55,1.0,True,True,llm,1,,False,702,152,particle-ai/particle-1:free
+122119423551144108,unclassified,unclear,Habibi be ready,0.6,1.0,True,True,llm,1,,False,699,97,particle-ai/particle-1:free
+122119453647144108,religious_solidarity,pro_state,I stand with iran,0.85,1.0,True,True,llm,1,,False,700,149,particle-ai/particle-1:free
+25888815247456731,religious_solidarity,neutral,Ramadhan greetings,0.8,1.0,True,True,llm,1,,False,741,132,particle-ai/particle-1:free
+122103192525212045,military_showcase,pro_state,Iran secret underground runway,0.8,1.0,True,True,llm,1,,False,711,163,particle-ai/particle-1:free
+122103192921212045,war_news,neutral,#iranisraelconflict #Irannews,0.7,1.0,True,True,llm,1,,False,696,94,particle-ai/particle-1:free
+25891413697196886,religious_solidarity,neutral,Mobarak Ramadhan greetings,0.85,1.0,True,True,llm,1,,False,732,192,particle-ai/particle-1:free
+945355628433509,unclassified,unclear,Senjata makan tuan,0.85,1.0,True,True,llm,1,,False,699,95,particle-ai/particle-1:free
+122165867468893409,protest_slogan,pro_protest,"freedom,justice, and human rights",0.95,1.0,True,True,llm,1,,False,722,147,particle-ai/particle-1:free
+122096899059052789,protest_slogan,pro_state,Women supporting the Ayatollah have taken to the streets in Iran,0.7,1.0,True,True,llm,1,,False,767,233,particle-ai/particle-1:free
+122097038481052789,protest_slogan,pro_protest,#freeiran #iranprotests,0.85,1.0,True,True,llm,1,,False,753,85,particle-ai/particle-1:free
+122102515197162291,unclassified,unclear,Habibi come to Pakistan,0.95,1.0,True,True,llm,1,,False,697,57,particle-ai/particle-1:free
+122097180579052789,protest_slogan,pro_protest,#iranprotests,0.75,1.0,True,True,llm,1,,False,754,121,particle-ai/particle-1:free
+122165975042893409,religious_solidarity,pro_state,Pray for Iran Every Muslim,0.8,1.0,True,True,llm,1,,False,738,151,particle-ai/particle-1:free
+122101047993119240,protest_slogan,pro_protest,"freedom, justice, and human rights",0.85,1.0,True,True,llm,1,,False,741,191,particle-ai/particle-1:free
+946972611605144,unclassified,unclear,like firecrackers lit in the sky,0.7,1.0,True,True,llm,1,,False,704,110,particle-ai/particle-1:free
+25911453608526228,military_showcase,pro_state,Welcome to Iran's victory,0.9,1.0,True,True,llm,1,,False,724,62,particle-ai/particle-1:free
+122104062669261508,war_news,neutral,main target of Iranian missiles,0.85,1.0,True,True,llm,1,,False,704,140,particle-ai/particle-1:free
+122104063725261508,unclassified,unclear,Iranian 🇮🇷💯. #Iranian,0.8,1.0,True,True,llm,1,,False,700,124,particle-ai/particle-1:free
+905362802399962,protest_slogan,pro_protest,#WomanLifeFreedom,0.95,1.0,True,True,llm,1,,False,713,76,particle-ai/particle-1:free
+122097781539052789,unclassified,unclear,#israel #palestine #gaza #freepalestine,0.75,1.0,True,True,llm,1,,False,768,142,particle-ai/particle-1:free
+122098132683052789,military_showcase,pro_state,Iranian women are making rockets.,0.9,1.0,True,True,llm,1,,False,761,92,particle-ai/particle-1:free
+122098146861052789,unclassified,unclear,#iranmilitary #militarypower #army #defense,0.6,1.0,True,True,llm,1,,False,759,230,particle-ai/particle-1:free
+25919536404384615,religious_solidarity,pro_state,RamadanMubarak,0.75,1.0,True,True,llm,1,,False,723,224,particle-ai/particle-1:free
+122104230069261508,religious_solidarity,unclear,Allah u akbar,0.7,1.0,True,True,llm,1,,False,709,156,particle-ai/particle-1:free
+122098538667052789,military_showcase,pro_state,Women in Iran are ready for battle,0.75,1.0,True,True,llm,1,,False,773,227,particle-ai/particle-1:free
+122161441124806529,protest_slogan,pro_protest,#WomanLifeFreedom #StandWithlran #humanrights,0.85,1.0,True,True,llm,1,,False,720,162,particle-ai/particle-1:free
+25926921396979449,military_showcase,pro_state,Inside Iran Desert Military Base,0.85,1.0,True,True,llm,1,,False,740,114,particle-ai/particle-1:free
+122099648343052789,unclassified,unclear,#iranmilitary #warnews,0.7,1.0,True,True,llm,1,,False,752,215,particle-ai/particle-1:free
+122099653419052789,war_news,neutral,The video shows Netanyahu’s funeral in Tel Aviv.,0.75,1.0,True,True,llm,1,,False,750,168,particle-ai/particle-1:free
+25932662619738660,military_showcase,pro_state,#IranMilitary #MilitaryPower #DefenseTechnology,0.75,1.0,True,True,llm,1,,False,720,159,particle-ai/particle-1:free
+122099846373052789,unclassified,unclear,#iran #usa #iranusa #irannews #usmilitary,0.7,1.0,True,True,llm,1,,False,720,129,particle-ai/particle-1:free
+122100016989052789,unclassified,unclear,#iranmilitary #warnews #military #defense,0.6,1.0,True,True,llm,1,,False,754,123,particle-ai/particle-1:free
+122100025839052789,unclassified,unclear,#fyp #viral #viralvideo,0.85,1.0,True,True,llm,1,,False,731,144,particle-ai/particle-1:free
+122100034281052789,unclassified,unclear,#iran,0.85,1.0,True,True,llm,1,,False,742,93,particle-ai/particle-1:free
+122102944755119240,protest_slogan,pro_protest,"People of Iran raise their voices for freedom, justice, and human rights",0.95,1.0,True,True,llm,1,,False,766,153,particle-ai/particle-1:free
+122104558689208501,unclassified,unclear,Unknown tiktok aweme ID,0.85,1.0,True,True,llm,1,,False,704,48,particle-ai/particle-1:free
+122104560243208501,protest_slogan,pro_protest,#womenlifefreedom #iranprotest #freeiran #standwithiran #humanrights,0.9,1.0,True,True,llm,1,,False,718,174,particle-ai/particle-1:free
+122104562247208501,protest_slogan,pro_protest,People of Iran raise their voices for freedom,0.95,1.0,True,True,llm,1,,False,724,116,particle-ai/particle-1:free
+25939977322340523,war_news,unclear,,0.0,0.5,False,False,fallback,1,ungrounded evidence quote,False,722,157,particle-ai/particle-1:free
+899114882884349,religious_solidarity,unclear,Muslims got Eid gift,0.6,1.0,True,True,llm,1,,False,704,162,particle-ai/particle-1:free
+122226352520333945,unclassified,unclear,"Habibi, welcome to Rani!",0.95,1.0,True,True,llm,1,,False,823,72,particle-ai/particle-1:free
+122103155253162443,religious_solidarity,pro_state,For love of Iran,0.7,1.0,True,True,llm,1,,False,696,116,particle-ai/particle-1:free
+122103173055119240,protest_slogan,pro_protest,"People of Iran raise their voices for freedom, justice, and human rights",0.75,1.0,True,True,llm,1,,False,855,146,particle-ai/particle-1:free
+122170576742767288,military_showcase,pro_state,Iran launches the powerful Sejjil ballistic missile,0.9,1.0,True,True,llm,1,,False,714,87,particle-ai/particle-1:free
+122103282627119240,religious_solidarity,neutral,Tomorrow is the last day of RamadanH,0.85,1.0,True,True,llm,1,,False,743,169,particle-ai/particle-1:free
+122103401319119240,protest_slogan,pro_protest,"People of Iran raise their voices for freedom, justice, and human rights",0.75,1.0,True,True,llm,1,,False,856,235,particle-ai/particle-1:free
+25959034537101468,religious_solidarity,neutral,Happy Eid Mubarak,0.85,1.0,True,True,llm,1,,False,723,114,particle-ai/particle-1:free
+122102596191052789,military_showcase,pro_state,Iranian tanks moving toward the Strait of Hormuz,0.85,1.0,True,True,llm,1,,False,750,137,particle-ai/particle-1:free
+122102597877052789,military_showcase,pro_state,Iranian tanks and helicopters moving across the region,0.9,1.0,True,True,llm,1,,False,738,137,particle-ai/particle-1:free
+122102600181052789,religious_solidarity,pro_state,in support of Iran,0.85,1.0,True,True,llm,1,,False,730,176,particle-ai/particle-1:free
+122103490209119240,protest_slogan,pro_protest,"People of Iran raise their voices for freedom, justice, and human rights",0.9,1.0,True,True,llm,1,,False,750,149,particle-ai/particle-1:free
+122102699907052789,war_news,neutral,Air defense systems intercepting missiles,0.85,1.0,True,True,llm,1,,False,714,157,particle-ai/particle-1:free
+122166656972893409,protest_slogan,pro_protest,"People of Iran are raising their voices for freedom, justice, and human rights",0.9,1.0,True,True,llm,1,,False,753,100,particle-ai/particle-1:free
+122161980194806529,unclassified,unclear,Habibi com tu Iran,0.7,1.0,True,True,llm,1,,False,693,114,particle-ai/particle-1:free

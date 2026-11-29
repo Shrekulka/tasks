@@ -1,0 +1,53 @@
+# Конфигурация финального прогона для задания Trementum (все пороги - из default_config.yaml)
+source: {type: csv, path: data/posts.csv}
+output: {dir: results, language: en}
+null_model: {n_permutations: 2000, seed: 20261124}
+plots:
+  adoption_narrative: protest_slogan
+  # Внешние события для аннотаций (не из данных): начало войны 28.02.2026 - по публикациям СМИ (см. отчёт, Sources)
+  events:
+    - {date: "2026-02-28", label: "US-Israel strikes on Iran begin"}
+pipeline:
+  plots: [timeline, narrative_timeline, scenarios, shares, null_model, adoption, network, templates, activity_heatmap]
+content:
+  # Проектный словарь для датасета Trementum; порядок правил задаёт приоритет.
+  narratives:
+    - name: protest_slogan
+      description: "slogans or hashtags about Iranian protests, freedom, justice and human rights"
+      text: ["raise[sd]? (their|there) voices", "raising their voices", "freedom justice"]
+      hashtags: ["#iranprotests", "#womanlifefreedom", "#freeiran", "#freelran", "#humanrights"]
+    - name: military_showcase
+      description: "videos or claims showing Iranian military hardware, forces, missiles, jets or military pride"
+      text: ["missile", "fighter", "\\bjets?\\b", "\\btank", "army", "military", "technology", "drone", "navy", "tunnel", "weapon", "soldier"]
+      hashtags: ["#iranairforce", "#iranjets", "#iranarmy", "#militarynews", "#irantech", "#fighterjet", "#militaryinnovation"]
+    - name: war_news
+      description: "news-style reports or updates about attacks, strikes, the war or its events"
+      text: ["breaking", "war update", "\\bnews\\b", "suffers an attack", "attack on israel"]
+      hashtags: ["#breakingnews", "#worldnews", "#irannews", "#middleeast", "#iranwar"]
+    - name: religious_solidarity
+      description: "religious greetings (Ramadan, Eid, prayers) or expressions of solidarity with Iran"
+      text: ["zindabad", "allah", "\\bpray", "ramadan", "\\beid\\b", "mubarak", "habibi", "masha", "stand with iran", "pakistan"]
+      hashtags: ["#ramadan", "#ramadanmubarak"]
+  default_narrative: unclassified
+  tags:
+    monetization_cta:
+      text: ["subscribe", "youtube", "binance", "contribute", "donat", "follow for", "tiktok"]
+    bait_hashtags:
+      hashtags: ["#mystery", "#hiddensecret", "#endoftheworld", "#abandonedship", "#forbiddenzone", "#viralreels", "#reelsviral", "#trendingreels", "#viralvideo", "#fyp", "#explorepage"]
+llm:
+  # Секреты и политика провайдера - в .env (см. .env.example); здесь только поведение задачи.
+  backend: openrouter             # openrouter читает LLM_API_KEYS, LLM_MODELS и др. из .env; бесплатные модели выбираются fail-closed фильтром
+  env_file: .env
+  json_mode: json_schema          # для моделей без structured outputs деградирует до json_object или без формата
+  temperature: 0
+  max_tokens: 250
+  require_grounding: true         # метка с цитатой, которой нет в тексте поста, заменяется правилом
+  task: "Classify short social-media posts (mostly Facebook Reels captions) about the 2026 Iran conflict."
+  stances: [pro_protest, pro_state, neutral, unclear]
+  few_shot:
+    - {text: "People of Iran rise their voice for freedom, justice and human rights", narrative: protest_slogan, stance: pro_protest, evidence_quote: "freedom, justice and human rights"}
+    - {text: "The role of Iranian female fighters. #IranMilitary #IranDefense #IranTech", narrative: military_showcase, stance: pro_state, evidence_quote: "The role of Iranian female fighters"}
+    - {text: "Gelombang serangan balistik. Situasi di lapangan semakin tidak menentu #Breakingnews #Worldnews", narrative: war_news, stance: neutral, evidence_quote: "Gelombang serangan balistik"}
+    - {text: "Eid Mubarak from Iran #EidMubarak #Iran #EidUlFitr", narrative: religious_solidarity, stance: neutral, evidence_quote: "Eid Mubarak from Iran"}
+    - {text: "I want to give a huge shout-out to my top Stars senders. Thank you for all the support!", narrative: unclassified, stance: unclear, evidence_quote: "shout-out to my top Stars senders"}
+  classify_posts: false           # LLM-разметка выполняется отдельным скриптом; основной анализ остаётся воспроизводимым

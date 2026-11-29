@@ -1,0 +1,9 @@
+post_id,final_label,codebook_rule
+122096903787212045,war_news,rule 2: 'fight' reports an event
+122119423551144108,unclassified,rule 5: unsure -> unclassified
+https://www.facebook.com/reel/1485937533047425/,military_showcase,"rule 1: generic text, military hashtags decide"
+122102596191052789,war_news,rule 2: movement/tension claim = event
+942741095361629,war_news,rule 2: 'launches' reports an event
+122102600181052789,war_news,rule 2: reports an event (rally)
+899114882884349,war_news,rule 2: comment on a strike event
+122170476734892374,protest_slogan,rule 3: slogan wording present

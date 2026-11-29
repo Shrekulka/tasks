@@ -1,0 +1,7 @@
+# Переопределяйте только нужное; остальное берётся из cib/default_config.yaml
+source: {type: csv, path: data/posts.csv}
+output: {dir: out}
+similarity: {threshold: 0.85}
+# PostgreSQL вместо CSV (без правок кода):
+# source: {type: sql, url: "postgresql+psycopg://user:pass@localhost:5432/db", table: posts}
+# output: {sql_url: "postgresql+psycopg://user:pass@localhost:5432/db"}

@@ -1,0 +1,195 @@
+{
+  "negative_control": {
+    "real_data": {
+      "timing_flags": {
+        "temporal_sync": 0,
+        "burst_posting": 5,
+        "clock_regularity": 1
+      },
+      "tiers": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    "shuffled": [
+      {
+        "seed": 0,
+        "timing_flags": {
+          "temporal_sync": 4,
+          "burst_posting": 0,
+          "clock_regularity": 0
+        },
+        "tiers": {
+          "weak": 19,
+          "none": 19
+        }
+      },
+      {
+        "seed": 1,
+        "timing_flags": {
+          "temporal_sync": 4,
+          "burst_posting": 0,
+          "clock_regularity": 0
+        },
+        "tiers": {
+          "weak": 19,
+          "none": 19
+        }
+      },
+      {
+        "seed": 2,
+        "timing_flags": {
+          "temporal_sync": 4,
+          "burst_posting": 0,
+          "clock_regularity": 1
+        },
+        "tiers": {
+          "none": 19,
+          "weak": 18,
+          "moderate": 1
+        }
+      },
+      {
+        "seed": 3,
+        "timing_flags": {
+          "temporal_sync": 1,
+          "burst_posting": 1,
+          "clock_regularity": 0
+        },
+        "tiers": {
+          "none": 19,
+          "weak": 18,
+          "moderate": 1
+        }
+      },
+      {
+        "seed": 4,
+        "timing_flags": {
+          "temporal_sync": 3,
+          "burst_posting": 0,
+          "clock_regularity": 0
+        },
+        "tiers": {
+          "weak": 19,
+          "none": 19
+        }
+      },
+      {
+        "seed": 5,
+        "timing_flags": {
+          "temporal_sync": 4,
+          "burst_posting": 1,
+          "clock_regularity": 0
+        },
+        "tiers": {
+          "none": 19,
+          "weak": 18,
+          "moderate": 1
+        }
+      },
+      {
+        "seed": 6,
+        "timing_flags": {
+          "temporal_sync": 3,
+          "burst_posting": 0,
+          "clock_regularity": 0
+        },
+        "tiers": {
+          "weak": 19,
+          "none": 19
+        }
+      },
+      {
+        "seed": 7,
+        "timing_flags": {
+          "temporal_sync": 0,
+          "burst_posting": 1,
+          "clock_regularity": 0
+        },
+        "tiers": {
+          "none": 19,
+          "weak": 18,
+          "strong": 1
+        }
+      }
+    ],
+    "shuffled_mean": {
+      "temporal_sync": 2.88,
+      "burst_posting": 0.38,
+      "clock_regularity": 0.12,
+      "strong": 0.12,
+      "moderate": 0.38
+    },
+    "shuffled_max": {
+      "temporal_sync": 4,
+      "burst_posting": 1,
+      "clock_regularity": 1,
+      "strong": 1,
+      "moderate": 1
+    }
+  },
+  "planted_group": {
+    "k_accounts": 5,
+    "days": 12,
+    "results": [
+      {
+        "spread_sec": 30,
+        "temporal_sync_flagged": 5,
+        "near_duplicate_flagged": 5,
+        "null_supports_synchrony": true,
+        "n3_p_adjusted_at_detector_window": 0.0042,
+        "tiers": {
+          "strong": 5
+        },
+        "original_accounts_strong": 2
+      },
+      {
+        "spread_sec": 120,
+        "temporal_sync_flagged": 5,
+        "near_duplicate_flagged": 5,
+        "null_supports_synchrony": true,
+        "n3_p_adjusted_at_detector_window": 0.0042,
+        "tiers": {
+          "strong": 5
+        },
+        "original_accounts_strong": 2
+      },
+      {
+        "spread_sec": 300,
+        "temporal_sync_flagged": 5,
+        "near_duplicate_flagged": 5,
+        "null_supports_synchrony": true,
+        "n3_p_adjusted_at_detector_window": 0.0042,
+        "tiers": {
+          "strong": 5
+        },
+        "original_accounts_strong": 2
+      },
+      {
+        "spread_sec": 900,
+        "temporal_sync_flagged": 5,
+        "near_duplicate_flagged": 5,
+        "null_supports_synchrony": true,
+        "n3_p_adjusted_at_detector_window": 0.0047,
+        "tiers": {
+          "strong": 5
+        },
+        "original_accounts_strong": 2
+      },
+      {
+        "spread_sec": 3600,
+        "temporal_sync_flagged": 4,
+        "near_duplicate_flagged": 5,
+        "null_supports_synchrony": true,
+        "n3_p_adjusted_at_detector_window": 0.0066,
+        "tiers": {
+          "strong": 4,
+          "moderate": 1
+        },
+        "original_accounts_strong": 2
+      }
+    ]
+  }
+}

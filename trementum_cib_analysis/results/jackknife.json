@@ -1,0 +1,692 @@
+{
+  "excluded_days": [
+    {
+      "day": "2026-03-17",
+      "posts_removed": 98,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 0.972972972972973,
+      "tier_counts": {
+        "none": 18,
+        "weak": 14,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-03-10",
+      "posts_removed": 80,
+      "flagged_set_identical": false,
+      "flagged_lost": [],
+      "flagged_gained": [
+        "61560018377359",
+        "61582253693762"
+      ],
+      "tier_agreement": 0.9473684210526315,
+      "tier_counts": {
+        "none": 18,
+        "weak": 13,
+        "moderate": 5,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-03-09",
+      "posts_removed": 80,
+      "flagged_set_identical": false,
+      "flagged_lost": [],
+      "flagged_gained": [
+        "61560018377359"
+      ],
+      "tier_agreement": 0.9736842105263158,
+      "tier_counts": {
+        "none": 18,
+        "weak": 14,
+        "moderate": 4,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-03-07",
+      "posts_removed": 79,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 0.9736842105263158,
+      "tier_counts": {
+        "none": 19,
+        "weak": 14,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-03-04",
+      "posts_removed": 79,
+      "flagged_set_identical": false,
+      "flagged_lost": [
+        "61584153261762",
+        "61587845253515"
+      ],
+      "flagged_gained": [],
+      "tier_agreement": 0.9210526315789473,
+      "tier_counts": {
+        "none": 21,
+        "weak": 14,
+        "strong": 2,
+        "moderate": 1
+      }
+    },
+    {
+      "day": "2026-03-08",
+      "posts_removed": 70,
+      "flagged_set_identical": false,
+      "flagged_lost": [],
+      "flagged_gained": [
+        "61560018377359"
+      ],
+      "tier_agreement": 0.972972972972973,
+      "tier_counts": {
+        "none": 17,
+        "weak": 14,
+        "moderate": 4,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-03-15",
+      "posts_removed": 61,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-03-11",
+      "posts_removed": 56,
+      "flagged_set_identical": false,
+      "flagged_lost": [],
+      "flagged_gained": [
+        "61560018377359",
+        "61582253693762"
+      ],
+      "tier_agreement": 0.9473684210526315,
+      "tier_counts": {
+        "none": 18,
+        "weak": 13,
+        "moderate": 5,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-03-14",
+      "posts_removed": 52,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-03-05",
+      "posts_removed": 50,
+      "flagged_set_identical": false,
+      "flagged_lost": [
+        "61584153261762"
+      ],
+      "flagged_gained": [],
+      "tier_agreement": 0.9736842105263158,
+      "tier_counts": {
+        "none": 18,
+        "weak": 16,
+        "strong": 2,
+        "moderate": 2
+      }
+    },
+    {
+      "day": "2026-03-16",
+      "posts_removed": 45,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-03-06",
+      "posts_removed": 44,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-03-13",
+      "posts_removed": 38,
+      "flagged_set_identical": false,
+      "flagged_lost": [],
+      "flagged_gained": [
+        "61560018377359"
+      ],
+      "tier_agreement": 0.9736842105263158,
+      "tier_counts": {
+        "none": 18,
+        "weak": 14,
+        "moderate": 4,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-03-20",
+      "posts_removed": 37,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 0.9736842105263158,
+      "tier_counts": {
+        "none": 19,
+        "weak": 14,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-03-12",
+      "posts_removed": 37,
+      "flagged_set_identical": false,
+      "flagged_lost": [],
+      "flagged_gained": [
+        "61560018377359"
+      ],
+      "tier_agreement": 0.9736842105263158,
+      "tier_counts": {
+        "none": 18,
+        "weak": 14,
+        "moderate": 4,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-03-18",
+      "posts_removed": 36,
+      "flagged_set_identical": false,
+      "flagged_lost": [],
+      "flagged_gained": [
+        "61560018377359"
+      ],
+      "tier_agreement": 0.9473684210526315,
+      "tier_counts": {
+        "none": 19,
+        "weak": 13,
+        "moderate": 4,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-03-19",
+      "posts_removed": 32,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 0.9736842105263158,
+      "tier_counts": {
+        "none": 19,
+        "weak": 14,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-03-03",
+      "posts_removed": 31,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 17,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-03-02",
+      "posts_removed": 18,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "weak": 15,
+        "none": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-02-09",
+      "posts_removed": 12,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-02-10",
+      "posts_removed": 8,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-03-01",
+      "posts_removed": 6,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 17,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-02-28",
+      "posts_removed": 6,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 17,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-02-27",
+      "posts_removed": 6,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-02-24",
+      "posts_removed": 5,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-02-26",
+      "posts_removed": 5,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-02-25",
+      "posts_removed": 5,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-01-17",
+      "posts_removed": 5,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-02-21",
+      "posts_removed": 4,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-02-20",
+      "posts_removed": 4,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-02-19",
+      "posts_removed": 4,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-02-13",
+      "posts_removed": 4,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-02-12",
+      "posts_removed": 4,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-02-23",
+      "posts_removed": 4,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-03-21",
+      "posts_removed": 3,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-02-15",
+      "posts_removed": 3,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-02-14",
+      "posts_removed": 3,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-01-20",
+      "posts_removed": 3,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-01-18",
+      "posts_removed": 3,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-02-17",
+      "posts_removed": 2,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-02-11",
+      "posts_removed": 2,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-02-08",
+      "posts_removed": 2,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-02-07",
+      "posts_removed": 2,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-02-22",
+      "posts_removed": 2,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-02-18",
+      "posts_removed": 1,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    },
+    {
+      "day": "2026-01-21",
+      "posts_removed": 1,
+      "flagged_set_identical": true,
+      "flagged_lost": [],
+      "flagged_gained": [],
+      "tier_agreement": 1.0,
+      "tier_counts": {
+        "none": 18,
+        "weak": 15,
+        "moderate": 3,
+        "strong": 2
+      }
+    }
+  ],
+  "reference_flagged": [
+    "61583585522130",
+    "61584153261762",
+    "61584323251412",
+    "61586255042680",
+    "61587845253515"
+  ],
+  "summary": {
+    "days_tested": 46,
+    "days_where_flagged_set_changed": 9,
+    "days_losing_a_flagged_account": 2,
+    "max_flagged_lost": 2,
+    "max_flagged_gained": 2,
+    "strong_min": 2,
+    "strong_max": 2,
+    "agreement_min": 0.9210526315789473,
+    "agreement_max": 1.0,
+    "busiest_days_posts": [
+      98,
+      80,
+      80
+    ]
+  }
+}
