@@ -12,13 +12,18 @@ This repository contains client work, paid test assignments, and personal produc
 - [Scraping and data](#scraping-and-data)
 - [Automation and RPA](#automation-and-rpa)
 
+## Data Science & Analytics
+
+| Project | Description |
+| --- | --- |
+| [CIB analysis](./trementum_cib_analysis) | Configurable Python pipeline for analyzing social media posts. Statistical null models (permutation tests), graph analysis (NetworkX), narrative tagging, impact assessment, and isolated LLM classification (OpenRouter). Includes 72 pytest tests, sensitivity analysis, and PDF report. |
+
 ## AI and LLM
 
 | Project | Description |
 | --- | --- |
 | [AI Radar](./airadar) | Django app on the freeserp.ai API: catalog with filters, dashboard, comparison of 2–3 sites, optional AI verdict. 90 offline tests. |
 | [Lisovi porady](./forest_advice_bot) | Telegram RAG bot on PostgreSQL + pgvector with free OpenRouter models. Unit and integration tests. |
-| [CIB analysis](./trementum_cib_analysis) | Config-driven pipeline: detectors, similarity graph, null model, LLM labels, validation. |
 | [Figma Style Transfer](./python_style_extractor) | Extracts two Figma files, transfers palette, type and shadows, renders a responsive page, checks the result on three viewports. |
 | [date_assistant](./date_assistant) | Analyzes public Instagram profiles through several LLM providers (OpenAI, Claude, DeepSeek). |
 
