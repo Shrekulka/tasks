@@ -220,3 +220,7 @@ Thumbs.db
 
 # Keep the local forest_advice_bot workflow out of Git
 forest_advice_bot/.github/
+.idea/
+*.db
+staticfiles/
+geckodriver
