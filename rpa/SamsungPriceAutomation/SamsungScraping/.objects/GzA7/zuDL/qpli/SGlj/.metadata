@@ -1,0 +1,14 @@
+﻿{
+  "Name": "110 товарів",
+  "Type": "Element",
+  "TaxonomyType": "Label",
+  "Id": "SGlj1T2FWkWg3mLhsTPEMA",
+  "Reference": "TGYgeOhZFUCZpFRV7HlAyQ/SGlj1T2FWkWg3mLhsTPEMA",
+  "ParentRef": "TGYgeOhZFUCZpFRV7HlAyQ/qpliSzQ4TU2SnvYKiyg37A",
+  "Created": "2026-11-24T08:06:55.110935Z",
+  "Updated": "2026-11-24T08:06:55.110935Z",
+  "CreatedBy": [
+    "UiPath.UIAutomationNext.Activities, Version=26.10.9.0, Culture=neutral, PublicKeyToken=null",
+    "UiPath.Platform, Version=26.9.0.0, Culture=neutral, PublicKeyToken=null"
+  ]
+}

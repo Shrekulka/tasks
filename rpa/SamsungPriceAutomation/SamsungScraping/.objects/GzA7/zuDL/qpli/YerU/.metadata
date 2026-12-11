@@ -1,0 +1,14 @@
+﻿{
+  "Name": "DIV listing-products",
+  "Type": "Element",
+  "TaxonomyType": "Input",
+  "Id": "YerUi4R4R0GCu1DesJomnA",
+  "Reference": "TGYgeOhZFUCZpFRV7HlAyQ/YerUi4R4R0GCu1DesJomnA",
+  "ParentRef": "TGYgeOhZFUCZpFRV7HlAyQ/qpliSzQ4TU2SnvYKiyg37A",
+  "Created": "2026-11-22T11:41:51.906481Z",
+  "Updated": "2026-11-22T11:41:51.906481Z",
+  "CreatedBy": [
+    "UiPath.UIAutomationNext.Activities, Version=26.10.9.0, Culture=neutral, PublicKeyToken=null",
+    "UiPath.Platform, Version=26.9.0.0, Culture=neutral, PublicKeyToken=null"
+  ]
+}

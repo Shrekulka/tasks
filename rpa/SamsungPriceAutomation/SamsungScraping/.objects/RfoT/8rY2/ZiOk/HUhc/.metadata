@@ -1,0 +1,14 @@
+﻿{
+  "Name": "169 товаров",
+  "Type": "Element",
+  "TaxonomyType": "Label",
+  "Id": "HUhcpVwnDkqoSJE-qQU-2Q",
+  "Reference": "TGYgeOhZFUCZpFRV7HlAyQ/HUhcpVwnDkqoSJE-qQU-2Q",
+  "ParentRef": "TGYgeOhZFUCZpFRV7HlAyQ/ZiOk_1k5fk61qLNfIn3qOQ",
+  "Created": "2026-11-24T07:56:21.50618Z",
+  "Updated": "2026-11-24T07:56:21.50618Z",
+  "CreatedBy": [
+    "UiPath.UIAutomationNext.Activities, Version=26.10.9.0, Culture=neutral, PublicKeyToken=null",
+    "UiPath.Platform, Version=26.9.0.0, Culture=neutral, PublicKeyToken=null"
+  ]
+}

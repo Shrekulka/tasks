@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-16"?>
+<ObjectRepositoryScreenData ContentHash="hoqhkEgcO0mPRPmuYhTHCQ" Reference="TGYgeOhZFUCZpFRV7HlAyQ/ZiOk_1k5fk61qLNfIn3qOQ" xmlns="http://schemas.uipath.com/workflow/activities/uix" xmlns:scg="clr-namespace:System.Collections.Generic;assembly=System.Private.CoreLib" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ObjectRepositoryScreenData.Data>
+    <TargetApp x:Key="TargetApp" Area="0, 0, 0, 0" BrowserType="Chrome" ContentHash="FQfhLUaVaU-zH3llYqcnGw" IconBase64="iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAANZSURBVHgBtVfBUttADJWchlPbyR/UvXWAGdIvqCk59Jb4C4BLpzfCFxC+oOHWG+ELbG6daSjmC+pDQ7mx/YNMZ6CdOLEqrRMnJDheIHkz9sheraTVaiUtwgNQ88qlG4hqZMEGEDkEaANQKRnFLgIp/hcSwcVLKPq+G3bzZCIY4INXtvtWtMeCd8YKTYCtIhUPv7qhyuSAHLw/XT1AwvrDFE8pQWw+j4uH93kk0wC9aux5BFCGxUAVaWVz2huYpTzC3jmTNiwWyiJ0v7mdMNOAJSpPjZj0hDU9umTlAr1AOVEzBlQ44JasPDXiD/TqQqRbMHT9takEBAxiglMES/H578ZAZUR6x0M1QxHqrHb5+tnoK8LowGSWKO7TYDdwr9TUUMBP0/He2AW0Ppsa8mxMkpPLTXjSdjs7mvxo1wBpG8bHVPGBP0H3qsW0W/FWG4QwZ1Go9FteFW/dIYzP5+lmxrBdu3xLdbsEf8njX04Ga8iGuPhFqYq/dk4ZCyPC3e9up6WDkCDOdVefYlcTt3Q8R7mgzNK9ZE5R5vh3h7lmEO2LcvnSW8CpcoMtnSMTA9lz+mTvsHCTvS0LL7phC/R2rDsSpAWAbgQ3fuCqNCVrA1i5PU8aUnyqCaIqmIJ0fLSEbLs/A0iCdAYWGICP2shiG8xhVEOMDJjAoyvikwzgIB0pDsEcRryWCTOhlew94hGYgnOCCVuSiAh+z29NyJFIRg4mju5A2jGYD8V5oCVE0tBIJ6Xjh5MVNc+qv9KFaA9wkPk5AtkLlGS1f+Dy6oJMRhlD3BRyy187ZuUNGAevzYKa8j9ll5fDpbGA0XVe2yWtVbva2dcGSU4A2GZv2MNBxe+T0cqlslKi/H5ZZG3K8Uwdn5+706kBN5q7WY1mUlWj49zaQnB05l7W02LUh5VmAaK9/OaTHCnbW/6qz/n8wpI2HAYlAstGhGoEPQcegDuhZ+6Fp2NUjGZinwPkBw8vqhPOgm5GhJhJRAMaSAVTsDyoAcWbo48ZA6TqDRkULBzYHXBbPtlNZaafYWu1yA5ZL2y6lcu9mi0kMPnIDeC2MdkHGBsg0N4AbHCy2QZjICsjn11+FEzchB5lwNgQu1SAFw5njRqi9Sq5N05ez4Gv5xTy9etiuvPJwn86+ofAFiJRZQAAAABJRU5ErkJggg==" Reference="TGYgeOhZFUCZpFRV7HlAyQ/ZiOk_1k5fk61qLNfIn3qOQ" Selector="&lt;html title='Телефоны Samsung ➤ купить смартфон Самсунг: выгодная цена в Киеве, Украине - COMFY' app='chrome.exe' /&gt;" Url="[in_SectionUrl]" Version="V3">
+      <TargetApp.SapInfo>
+        <SAPElementInfo IsSapSubsystem="False" WebAutomationFramework="Default" />
+      </TargetApp.SapInfo>
+      <imageRef attrName="InformativeScreenshot" originalValue="543bb1ecb398afd708ccfb58b6e32f31.jpg" xmlns="">0P45ed9PasU2JeTHHdemV4A</imageRef>
+    </TargetApp>
+    <NInteractionMode x:Key="InteractionMode">DebuggerApi</NInteractionMode>
+    <scg:List x:TypeArguments="ObjectRepositoryVariableData" x:Key="Variables" Capacity="1">
+      <ObjectRepositoryVariableData IsVariable="False" Name="in_SectionUrl" />
+    </scg:List>
+  </ObjectRepositoryScreenData.Data>
+</ObjectRepositoryScreenData>

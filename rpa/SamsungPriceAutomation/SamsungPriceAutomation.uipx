@@ -1,0 +1,17 @@
+{
+  "DocVersion": "1.0.0",
+  "StudioMinVersion": "2025.04.0",
+  "SolutionId": "e08d7130-fbd2-4703-8829-7c1e24bafe37",
+  "Projects": [
+    {
+      "Type": "Process",
+      "ProjectRelativePath": "SamsungComparison/project.uiproj",
+      "Id": "a934f1dd-db43-4ffe-b077-4145204b31e8"
+    },
+    {
+      "Type": "Process",
+      "ProjectRelativePath": "SamsungScraping/project.uiproj",
+      "Id": "265a5d8c-c84f-4486-adf9-40f8d40f2656"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-16"?>
+<ObjectRepositoryTargetData ContentHash="iLUy-ya1gEySdpBTsUrBrw" Reference="TGYgeOhZFUCZpFRV7HlAyQ/SGlj1T2FWkWg3mLhsTPEMA" xmlns="http://schemas.uipath.com/workflow/activities/uix" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ObjectRepositoryTargetData.Data>
+    <TargetAnchorable x:Key="TargetAnchorable" BrowserURL="foxtrot.com.ua/uk/shop/mobilnye_telefony_samsung.html" DesignTimeRectangle="265, 279, 67, 18" ElementType="Text" ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl tag='STRONG' id='fitersProductsCount' /&gt;" Guid="a127086b-8172-418d-875b-469ff9265bcc" ScopeSelectorArgument="&lt;html title='*Смартфони Samsung*' app='chrome.exe' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Interactive">
+      <imageRef attrName="InformativeScreenshot" originalValue="05d760665cadcf9ffddf789f4d87b402.jpg" xmlns="">0t5pbxopm1UiFxUZThj8dWQ</imageRef>
+    </TargetAnchorable>
+    <x:String x:Key="ActivityType">GetText</x:String>
+  </ObjectRepositoryTargetData.Data>
+</ObjectRepositoryTargetData>

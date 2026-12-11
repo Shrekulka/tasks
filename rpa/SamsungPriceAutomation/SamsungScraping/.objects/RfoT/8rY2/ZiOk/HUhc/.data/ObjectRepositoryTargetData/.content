@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-16"?>
+<ObjectRepositoryTargetData ContentHash="WbtHe0DZxkSPk_AEPvYxxw" xmlns="http://schemas.uipath.com/workflow/activities/uix" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ObjectRepositoryTargetData.Data>
+    <TargetAnchorable x:Key="TargetAnchorable" BrowserURL="comfy.ua/smartfon/brand__samsung" DesignTimeRectangle="153, 315, 94, 20" ElementType="Text" ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl tag='SPAN' class='category-controls-desktop__pagination-info-total' /&gt;" Guid="ce1d8e19-4fd1-4767-ab33-b9c31c68699c" ScopeSelectorArgument="&lt;html title='Телефоны Samsung ➤ купить смартфон Самсунг: выгодная цена в Киеве, Украине - COMFY' app='chrome.exe' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Interactive">
+      <imageRef attrName="InformativeScreenshot" originalValue="4b8e4269c2e45d78fa77d60596e826b8.jpg" xmlns="">0sFUSO2sb60-kpTjBv8g0dg</imageRef>
+    </TargetAnchorable>
+    <x:String x:Key="ActivityType">GetText</x:String>
+  </ObjectRepositoryTargetData.Data>
+</ObjectRepositoryTargetData>

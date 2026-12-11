@@ -1,0 +1,125 @@
+ПРИМЕЧАНИЕ О РЕДАКТУРЕ ДЛЯ ПУБЛИКАЦИИ: из исходного run_log.txt (26.11.2026) убраны только
+технические строки сборки проекта и восстановления NuGet-пакетов (286 строк; на их месте стоят
+маркеры «[… опущены …]»), а абсолютный путь домашней папки пользователя заменён на ~.
+Строки самих процессов (сбор, сравнение, предупреждения, итоги) не менялись.
+
+ЖУРНАЛЫ ЗАПУСКА SamsungPriceAutomation
+Дата: 26.11.2026
+Источник: вкладка "Вывод" (Output) UiPath Studio. Тексты скопированы без
+правок. ВАЖНО: панель "Вывод" в UiPath Studio имеет ограничение на длину
+строки, поэтому длинное предупреждение MOYO со списком отброшенных строк
+обрывается многоточием (это оригинальный вывод программы).
+
+==================================================
+ЖУРНАЛ 1: Сбор данных (SamsungScraping, Main.xaml)
+==================================================
+[Трассировка] Отладка начата для файла: Main
+[Информация] Выполнение SamsungScraping начато
+[Трассировка] Аудит: использование веб-приложения. Браузер: Chrome URL: https://comfy.ua/smartfon/brand__samsung/
+[Информация] Healing agent is disabled for the current job.
+[Трассировка] Аудит: извлечение данных. Из: <html title='Телефоны Samsung ➤ купить смартфон Самсунг: выгодная цена в Киеве, Украине - COMFY' app='chrome.exe' />
+[Информация] Магазин: comfy.xlsx | заявлено на сайте: 169 | собрано: 169
+[Трассировка] Аудит: использование веб-приложения. Браузер: Chrome URL: https://www.foxtrot.com.ua/uk/shop/mobilnye_telefony_samsung.html
+[Трассировка] Аудит: извлечение данных. Из: <html title='Смартфони Samsung • купити телефон Самсунг • ціна в Фокстрот' app='chrome.exe' />
+[Информация] Магазин: foxtrot.xlsx | заявлено на сайте: 109 | собрано: 109
+[Трассировка] Аудит: использование веб-приложения. Браузер: Chrome URL: https://www.moyo.ua/ua/telecommunication/smart/samsung/
+[Трассировка] Аудит: извлечение данных. Из: <html title='ᐉ ТЕЛЕФОНИ SAMSUNG – Купити смартфон Самсунг у Києві та Україні | ціна та відгуки в MOYO' app='chrome.exe' />
+[Предупреждение] MOYO: сырых строк 258, без цены: 111 ->  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a17_8_256gb_light_blue_sm-a175flbeeuc_/658671.html;  Рожевий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a27_8_256gb_light_pink_sm-a276bliceuc/774177.html;  Рожевий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a27_8_256gb_light_pink_sm-a276bliceuc/774177.html;  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s26_ultra_12_512gb_white_sm-s948bzwgeuc/735157.html;  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a57_12_512gb_awesome_icyblue_sm-a576blbheuc/737500.html;  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a57_12_512gb_awesome_icyblue_sm-a576blbheuc/737500.html;  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a57_12_512gb_awesome_icyblue_sm-a576blbheuc/737500.html;  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a17_8_256gb_light_blue_sm-a175flbeeuc_/658671.html;  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s25_12_512gb_iceblue_sm-s931blbheuc_/628570.html;  Рожевий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a27_8_256gb_light_pink_sm-a276bliceuc/774177.html;  Зелений  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a07s_4_128gb_green_sm-a077fzggsek/853081.html;  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a17_8_256gb_light_blue_sm-a175flbeeuc_/658671.html;  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a57_8_256gb_awesome_icyblue_sm-a576blbdeuc/737504.html;  Рожевий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a27_8_256gb_light_pink_sm-a276bliceuc/774177.html;  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a57_12_512gb_awesome_icyblue_sm-a576blbheuc/737500.html;  Зелений  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a07s_4_128gb_green_sm-a077fzggsek/853081.html;  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s26_ultra_12_512gb_white_sm-s948bzwgeuc/735157.html;  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s26_ultra_12_512gb_white_sm-s948bzwgeuc/735157.html;  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s26_ultra_12_512gb_white_sm-s948bzwgeuc/735157.html;  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s25_12_512gb_iceblue_sm-s931blbheuc_/628570.html;  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a37_8_256gb_awesome_white_sm-a376bzwgeuc/737493.html; 
+                  Зелений  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a07s_4_128gb_green_sm-a077fzggsek/853081.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s26_12_512gb_white_sm-s947bzwgeuc/735165.html; 
+                  Рожевий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a27_8_256gb_light_pink_sm-a276bliceuc/774177.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a37_8_256gb_awesome_white_sm-a376bzwgeuc/737493.html; 
+                  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a57_12_512gb_awesome_icyblue_sm-a576blbheuc/737500.html; 
+                  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a57_12_512gb_awesome_icyblue_sm-a576blbheuc/737500.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s26_12_512gb_white_sm-s947bzwgeuc/735165.html; 
+                  Рожевий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a27_6_128gb_light_pink_sm-a276blibeuc/774180.html; 
+                  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a57_12_512gb_awesome_icyblue_sm-a576blbheuc/737500.html; 
+                  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s25_12_256gb_iceblue_sm-s931blbgeuc_/628574.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a37_8_256gb_awesome_white_sm-a376bzwgeuc/737493.html; 
+                  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a57_12_512gb_awesome_icyblue_sm-a576blbheuc/737500.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s26_ultra_12_512gb_white_sm-s948bzwgeuc/735157.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s26_12_512gb_white_sm-s947bzwgeuc/735165.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_fold8_12_256gb_cream_sm-f976bzwbsek/788103.html; 
+                  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a18_4_128gb_light_blue_sm-a185flbdeuc/853087.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a37_8_256gb_awesome_white_sm-a376bzwgeuc/737493.html; 
+                  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a18_4_128gb_light_blue_sm-a185flbdeuc/853087.html; 
+                  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a18_4_128gb_light_blue_sm-a185flbdeuc/853087.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a37_8_256gb_awesome_white_sm-a376bzwgeuc/737493.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s26_12_512gb_white_sm-s947bzwgeuc/735165.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a37_6_128gb_awesome_white_sm-a376bzwbeuc/737497.html; 
+                  Зелений  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a08_4_128gb_green_sm-a085fzggsek/853083.html; 
+                  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a57_12_512gb_awesome_icyblue_sm-a576blbheuc/737500.html; 
+                  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s25_12_512gb_iceblue_sm-s931blbheuc_/628570.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s26_ultra_12_512gb_white_sm-s948bzwgeuc/735157.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s26_12_512gb_white_sm-s947bzwgeuc/735165.html; 
+                  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a57_12_512gb_awesome_icyblue_sm-a576blbheuc/737500.html; 
+                  Зелений  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a08_4_128gb_green_sm-a085fzggsek/853083.html; 
+                  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s25_12_512gb_iceblue_sm-s931blbheuc_/628570.html; 
+                  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s25_12_512gb_iceblue_sm-s931blbheuc_/628570.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a37_8_256gb_awesome_white_sm-a376bzwgeuc/737493.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s26_ultra_12_512gb_white_sm-s948bzwgeuc/735157.html; 
+                  Зелений  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a08_4_128gb_green_sm-a085fzggsek/853083.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s26_ultra_12_256gb_white_sm-s948bzwdeuc/735161.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a37_8_256gb_awesome_white_sm-a376bzwgeuc/737493.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s26_12_512gb_white_sm-s942bzwheuc/735173.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s26_12_512gb_white_sm-s947bzwgeuc/735165.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_fold8_12_256gb_cream_sm-f976bzwbsek/788103.html; 
+                  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a18_4_128gb_light_blue_sm-a185flbdeuc/853087.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s26_ultra_12_512gb_white_sm-s948bzwgeuc/735157.html; 
+                  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a57_8_128gb_awesome_icyblue_sm-a576blbbeuc/737508.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s26_12_512gb_white_sm-s947bzwgeuc/735165.html; 
+                  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a18_light_blue_sm-a185flbheuc/853090.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_fold8_12_256gb_cream_sm-f976bzwbsek/788103.html; 
+                  Чорний  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_flip8_12_256gb_graphite_sm-f971bzkbsek/788110.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s26_12_512gb_white_sm-s947bzwgeuc/735165.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s26_ultra_12_512gb_white_sm-s948bzwgeuc/735157.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s26_12_256gb_white_sm-s947bzwdeuc/735169.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s26_ultra_12_512gb_white_sm-s948bzwgeuc/735157.html; 
+                  Чорний  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_flip8_12_256gb_graphite_sm-f971bzkbsek/788110.html; 
+                  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_a18_4_128gb_light_blue_sm-a185flbdeuc/853087.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s26_12_512gb_white_sm-s947bzwgeuc/735165.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s26_12_512gb_white_sm-s947bzwgeuc/735165.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s26_ultra_16_1tb_white_sm-s948bzwheuc/735153.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_fold8_12_512gb_cream_sm-f976bzwcsek/788100.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_fold8_fe_12_256gb_cream_sm-f776bzwgsek/788117.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_flip8_12_512gb_cream_sm-f971bzwcsek/788109.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_fold8_12_256gb_cream_sm-f976bzwbsek/788103.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_fold8_12_256gb_cream_sm-f976bzwbsek/788103.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_fold8_16_1tb_cream_sm-f976bzwnsek/788095.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s26_12_512gb_white_sm-s947bzwgeuc/735165.html; 
+                  Голубий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s26_12_256gb_sky_blue_sm-s942blbgeuc/735175.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s26_12_256gb_white_sm-s942bzwgeuc/735177.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s25_fe_5g_8_512gb_white_sm-s731bzwieuc/664322.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s25_fe_5g_8_512gb_white_sm-s731bzwieuc/664322.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_flip8_12_256gb_cream_sm-f971bzwbsek/788112.html; 
+                  Сірий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_fold7_12_512gb_silver_shadow_sm-f966bzscsek_/660945.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s25_fe_5g_8_512gb_white_sm-s731bzwieuc/664322.html; 
+                  Білий  | https://www.moyo.ua/ua/smartfon_samsung_galaxy_s25_fe_5g_8_512gb...
+[Информация] Магазин: moyo.xlsx | заявлено на сайте: 148 | собрано: 147
+[Информация] Выполнение SamsungScraping завершено in: 00:02:17
+
+
+==================================================
+ЖУРНАЛ 2: Сравнение на реальных данных (SamsungComparison, Main.xaml)
+==================================================
+[Трассировка] Отладка начата для файла: Main
+[Информация] Выполнение SamsungComparison начато
+[Информация] Всего входных: 425 | Минимум: 104 | Остальные: 321 | Сумма: 425
+[Информация] Выполнение SamsungComparison завершено in: 00:00:06
+
+[… технические строки сборки проекта и восстановления NuGet-пакетов опущены: 115 …]
+
+[… технические строки сборки проекта и восстановления NuGet-пакетов опущены: 28 …]
+
+
+==================================================
+ЖУРНАЛ 3: Сравнение на тестовых данных A-D (SamsungComparison, in_OutputFolder = output_test)
+==================================================
+[Трассировка] Отладка начата для файла: Main
+[Информация] Выполнение SamsungComparison начато
+[Информация] Всего входных: 425 | Минимум: 102 | Остальные: 323 | Сумма: 425
+[Информация] Выполнение SamsungComparison завершено in: 00:00:05
+
+[… технические строки сборки проекта и восстановления NuGet-пакетов опущены: 115 …]
+
+[… технические строки сборки проекта и восстановления NuGet-пакетов опущены: 28 …]

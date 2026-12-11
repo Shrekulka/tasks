@@ -1,0 +1,81 @@
+{
+  "DisplayName": "Main",
+  "Tooltip": null,
+  "HelpLink": null,
+  "Color": null,
+  "OriginalIconFileName": null,
+  "Arguments": [
+    {
+      "Name": "in_RestFileName",
+      "DisplayName": "in_RestFileName",
+      "Category": null,
+      "Tooltip": null,
+      "Placeholder": "Остальные записи.xlsx",
+      "Widget": null,
+      "IsRequired": false,
+      "IsPrincipal": true,
+      "ArgumentType": 0,
+      "DataSourceItems": null
+    },
+    {
+      "Name": "in_MinFileName",
+      "DisplayName": "in_MinFileName",
+      "Category": null,
+      "Tooltip": null,
+      "Placeholder": "Минимальная стоимость.xlsx",
+      "Widget": null,
+      "IsRequired": false,
+      "IsPrincipal": true,
+      "ArgumentType": 0,
+      "DataSourceItems": null
+    },
+    {
+      "Name": "in_PriorityList",
+      "DisplayName": "in_PriorityList",
+      "Category": null,
+      "Tooltip": null,
+      "Placeholder": "comfy.ua,foxtrot.com.ua,moyo.ua",
+      "Widget": null,
+      "IsRequired": false,
+      "IsPrincipal": true,
+      "ArgumentType": 0,
+      "DataSourceItems": null
+    },
+    {
+      "Name": "in_MaxSpreadMinutes",
+      "DisplayName": "in_MaxSpreadMinutes",
+      "Category": null,
+      "Tooltip": null,
+      "Placeholder": "30",
+      "Widget": null,
+      "IsRequired": false,
+      "IsPrincipal": true,
+      "ArgumentType": 0,
+      "DataSourceItems": null
+    },
+    {
+      "Name": "in_InputFiles",
+      "DisplayName": "in_InputFiles",
+      "Category": null,
+      "Tooltip": null,
+      "Placeholder": "comfy.xlsx,foxtrot.xlsx,moyo.xlsx",
+      "Widget": null,
+      "IsRequired": false,
+      "IsPrincipal": true,
+      "ArgumentType": 0,
+      "DataSourceItems": null
+    },
+    {
+      "Name": "in_OutputFolder",
+      "DisplayName": "in_OutputFolder",
+      "Category": null,
+      "Tooltip": null,
+      "Placeholder": "",
+      "Widget": null,
+      "IsRequired": false,
+      "IsPrincipal": true,
+      "ArgumentType": 0,
+      "DataSourceItems": null
+    }
+  ]
+}

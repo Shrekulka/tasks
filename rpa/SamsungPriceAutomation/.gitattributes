@@ -1,0 +1,21 @@
+# Переводы строк: в репозитории всегда LF (Git сам нормализует при коммите)
+* text=auto eol=lf
+
+# Текстовые файлы проекта
+*.xaml text eol=lf
+*.json text eol=lf
+*.uipx text eol=lf
+*.uiproj text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.py text eol=lf
+
+# Бинарные файлы: Git не должен их менять ни при коммите, ни при checkout
+*.xlsx binary
+*.png binary
+**/.images/** binary
+
+# Файлы, которые Studio генерирует сама: GitHub не показывает их в diff
+# по умолчанию и не учитывает в статистике языков репозитория
+**/.project/PackageBindingsMetadata.json linguist-generated=true
+**/.objects/** linguist-generated=true

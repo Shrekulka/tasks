@@ -1,0 +1,26 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "SamsungComparison",
+    "kind": "package",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "a934f1dd-db43-4ffe-b077-4145204b31e8",
+    "isOverridable": true,
+    "dependencies": [],
+    "runtimeDependencies": [],
+    "files": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "fileName": null,
+      "fileReference": null,
+      "name": "SamsungComparison",
+      "description": null
+    },
+    "locks": [],
+    "key": "7a1362ff-556d-4d52-a6b2-86534d9d8a48"
+  }
+}

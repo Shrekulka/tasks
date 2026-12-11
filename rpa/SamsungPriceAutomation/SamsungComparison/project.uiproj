@@ -1,0 +1,6 @@
+{
+  "Name": "SamsungComparison",
+  "ProjectType": "Process",
+  "Description": "Процес порівняння цін на смартфони Samsung (COMFY, Foxtrot, MOYO)",
+  "MainFile": "Main.xaml"
+}

@@ -1,0 +1,13 @@
+﻿{
+  "Name": "Chrome: Телефоны Samsung ➤ купить смартфон Са(1)",
+  "Type": "Screen",
+  "Id": "49Gzghr-jkKgCaC9YiEaFQ",
+  "Reference": "TGYgeOhZFUCZpFRV7HlAyQ/49Gzghr-jkKgCaC9YiEaFQ",
+  "ParentRef": "TGYgeOhZFUCZpFRV7HlAyQ/MBN3zryZbUmk1xJ6hqK1gQ",
+  "Created": "2026-11-23T04:38:38.987478Z",
+  "Updated": "2026-11-23T04:38:38.987478Z",
+  "CreatedBy": [
+    "UiPath.UIAutomationNext.Activities, Version=26.10.9.0, Culture=neutral, PublicKeyToken=null",
+    "UiPath.Platform, Version=26.9.0.0, Culture=neutral, PublicKeyToken=null"
+  ]
+}

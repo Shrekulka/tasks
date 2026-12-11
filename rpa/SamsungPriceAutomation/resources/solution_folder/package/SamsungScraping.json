@@ -1,0 +1,26 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "SamsungScraping",
+    "kind": "package",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "265a5d8c-c84f-4486-adf9-40f8d40f2656",
+    "isOverridable": true,
+    "dependencies": [],
+    "runtimeDependencies": [],
+    "files": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "fileName": null,
+      "fileReference": null,
+      "name": "SamsungScraping",
+      "description": null
+    },
+    "locks": [],
+    "key": "a96287ed-ae85-4ac9-a434-f25cef785621"
+  }
+}

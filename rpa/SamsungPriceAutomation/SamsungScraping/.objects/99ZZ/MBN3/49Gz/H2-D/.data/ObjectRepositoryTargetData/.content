@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-16"?>
+<ObjectRepositoryTargetData ContentHash="o8-BZwPZkkmfGRRC4SW3bg" Reference="TGYgeOhZFUCZpFRV7HlAyQ/H2-DsaSwME-MqC_Srv_s5A" xmlns="http://schemas.uipath.com/workflow/activities/uix" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ObjectRepositoryTargetData.Data>
+    <TargetAnchorable x:Key="TargetAnchorable" BrowserURL="moyo.ua/ua/telecommunication/smart/samsung" DesignTimeRectangle="46, 144, 100, 24" ElementType="Text" ElementVisibilityArgument="Interactive" FuzzySelectorArgument="&lt;webctrl tag='DIV' parentid='main-wrap' parentclass='catalog_content_head_main' class='catalog_head_descr js-catalog-descr' /&gt;" Guid="e505d5bf-4668-41cc-acf4-57d1cb3d38bc" ScopeSelectorArgument="&lt;html title='Смартфони Samsung' app='chrome.exe' /&gt;" SearchSteps="FuzzySelector" Version="V6" WaitForReadyArgument="Interactive">
+      <imageRef attrName="InformativeScreenshot" originalValue="b60bf47871dc783a26eafa316ccd6f74.jpg" xmlns="">0fKb-WjCS6Uq8XEiWXHRQ5A</imageRef>
+    </TargetAnchorable>
+    <x:String x:Key="ActivityType">GetText</x:String>
+  </ObjectRepositoryTargetData.Data>
+</ObjectRepositoryTargetData>

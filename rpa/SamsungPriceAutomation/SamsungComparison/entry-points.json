@@ -1,0 +1,48 @@
+{
+  "$schema": "https://cloud.uipath.com/draft/2024-12/entry-point",
+  "entryPoints": [
+    {
+      "filePath": "Main.xaml",
+      "uniqueId": "d06b3150-ec8e-461d-a586-4aa9d4d771e4",
+      "type": "process",
+      "input": {
+        "type": "object",
+        "properties": {
+          "in_RestFileName": {
+            "type": "string",
+            "x-default-expression": "\"Остальные записи.xlsx\"",
+            "default": "Остальные записи.xlsx"
+          },
+          "in_MinFileName": {
+            "type": "string",
+            "x-default-expression": "\"Минимальная стоимость.xlsx\"",
+            "default": "Минимальная стоимость.xlsx"
+          },
+          "in_PriorityList": {
+            "type": "string",
+            "x-default-expression": "\"comfy.ua,foxtrot.com.ua,moyo.ua\"",
+            "default": "comfy.ua,foxtrot.com.ua,moyo.ua"
+          },
+          "in_MaxSpreadMinutes": {
+            "type": "number",
+            "minimum": -1.7976931348623157E+308,
+            "maximum": 1.7976931348623157E+308,
+            "x-default-expression": "30",
+            "default": 30
+          },
+          "in_InputFiles": {
+            "type": "string",
+            "x-default-expression": "\"comfy.xlsx,foxtrot.xlsx,moyo.xlsx\"",
+            "default": "comfy.xlsx,foxtrot.xlsx,moyo.xlsx"
+          },
+          "in_OutputFolder": {
+            "type": "string",
+            "x-default-expression": "\"\"",
+            "default": ""
+          }
+        },
+        "required": []
+      }
+    }
+  ]
+}

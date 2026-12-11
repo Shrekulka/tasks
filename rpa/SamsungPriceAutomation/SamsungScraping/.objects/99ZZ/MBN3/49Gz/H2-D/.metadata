@@ -1,0 +1,14 @@
+﻿{
+  "Name": "148 товарів",
+  "Type": "Element",
+  "TaxonomyType": "Label",
+  "Id": "H2-DsaSwME-MqC_Srv_s5A",
+  "Reference": "TGYgeOhZFUCZpFRV7HlAyQ/H2-DsaSwME-MqC_Srv_s5A",
+  "ParentRef": "TGYgeOhZFUCZpFRV7HlAyQ/49Gzghr-jkKgCaC9YiEaFQ",
+  "Created": "2026-11-24T08:17:23.5633Z",
+  "Updated": "2026-11-24T08:17:23.5633Z",
+  "CreatedBy": [
+    "UiPath.UIAutomationNext.Activities, Version=26.10.9.0, Culture=neutral, PublicKeyToken=null",
+    "UiPath.Platform, Version=26.9.0.0, Culture=neutral, PublicKeyToken=null"
+  ]
+}

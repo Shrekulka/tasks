@@ -1,0 +1,6 @@
+{
+  "Name": "SamsungScraping",
+  "ProjectType": "Process",
+  "Description": "Сбор названий, цен и ссылок на смартфоны Samsung из трёх интернет-магазинов с сохранением результатов в отдельные Excel-файлы.",
+  "MainFile": "Main.xaml"
+}
