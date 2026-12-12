@@ -2,15 +2,17 @@
 
 # Tasks: Commercial, Test & Applied Projects
 
-This repository contains client work, paid test assignments, and personal production tools. For a structured overview of my profile and learning projects, please visit the [main profile](https://github.com/Shrekulka).
+This repository contains client work, paid test assignments, and personal tools. For a structured overview of my profile and learning projects, please visit the [main profile](https://github.com/Shrekulka).
 
 ## Contents
 
+- [Data Science & Analytics](#data-science--analytics)
 - [AI and LLM](#ai-and-llm)
 - [Web backend](#web-backend)
 - [Telegram bots](#telegram-bots)
 - [Scraping and data](#scraping-and-data)
 - [Automation and RPA](#automation-and-rpa)
+- [Systems Programming](#systems-programming)
 
 ## Data Science & Analytics
 
@@ -56,4 +58,9 @@ This repository contains client work, paid test assignments, and personal produc
 | --- | --- |
 | [SamsungPriceAutomation](./rpa/SamsungPriceAutomation) | UiPath: scraping of three shops, price comparison, results in Excel, test protocol. |
 | [email_blast](./email_blast) | Sends personalized newsletters from CSV files and logs every delivery. |
+
+## Systems Programming
+
+| Project | Description |
+| --- | --- |
 | [fat32_disk_emulation](./fat32_disk_emulation) | Console emulator of a 20 MB FAT32 image with dir, cd, mkdir, create, cat and rename. |
