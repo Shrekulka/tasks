@@ -2,219 +2,230 @@
 
 import json
 import re
+from functools import lru_cache
 from pathlib import Path
-from interfaces.llm import LLMInterface, LLMError
+from typing import TypeVar
+
+from pydantic import BaseModel, ValidationError
+
+from config.logger_config import get_logger
+from interfaces.llm import LLMInterface, LLMResponseError
+from models.llm_schemas import MAX_ALTERNATIVES, InterestAnalysisSchema, ShowRecommendationSchema
 from models.profile import InstagramProfile
 from models.recommendation import InterestProfile, ShowRecommendation
-from config.logger_config import get_logger
+from utils.platforms import normalize_platforms
+
+T = TypeVar("T", bound=BaseModel)
 
 logger = get_logger(__name__)
 
-_PROMPTS_DIR = Path(__file__).parent.parent / "prompts"
+_PROMPTS_DIR = Path(__file__).resolve().parent.parent / "prompts"
+_PLACEHOLDER_RE = re.compile(r"\{(\w+)\}")
+
+DEFAULT_CONTEXT = "сериал для романтического вечера вдвоём"
+INTERESTS_MAX_TOKENS = 800
+RECOMMENDATION_MAX_TOKENS = 1000
 
 
+@lru_cache(maxsize=8)
 def _load_prompt(filename: str) -> str:
-    """
-    Загрузить промпт из файла.
-    Загружаем один раз в __init__ RecommendationService, не при каждом вызове.
-    """
+    """Прочитать файл промпта (один раз за процесс)."""
     path = _PROMPTS_DIR / filename
-    if not path.exists():
-        raise FileNotFoundError(
-            f"Промпт не найден: {path}\n"
-            "Создайте файлы prompts/interests.txt и prompts/recommendations.txt"
-        )
+    if not path.is_file():
+        raise FileNotFoundError(f"Промпт не найден: {path}")
     return path.read_text(encoding="utf-8")
+
+
+def render_prompt(template: str, **values: object) -> str:
+    """
+    Подставить значения в шаблон за ОДИН проход.
+
+    Почему не цепочка ``.replace("{a}", ...).replace("{b}", ...)``:
+    текст, вставленный первой заменой, сканировался второй. Если в интересах
+    (данных из Instagram, прошедших через LLM) встретится «{platforms}»,
+    он тоже подменялся. Здесь вставленный текст повторно не просматривается,
+    а неизвестные {плейсхолдеры} остаются как есть.
+    """
+
+    def substitute(match: re.Match[str]) -> str:
+        key = match.group(1)
+        return str(values[key]) if key in values else match.group(0)
+
+    return _PLACEHOLDER_RE.sub(substitute, template)
 
 
 def _parse_llm_json(text: str, context: str = "") -> dict:
     """
-    Распарсить JSON из ответа LLM — устойчиво к "мусору".
+    Преобразовать ответ LLM в JSON-словарь.
 
-    ПРОБЛЕМА: LLM не всегда возвращает чистый JSON.
-    Типичные нарушения:
-
-    1. Markdown обёртка:
-```json
-       {"topics": ["travel"]}
-```
-
-    2. Текст перед JSON:
-       "Вот результат анализа:
-       {"topics": ["travel"]}"
-
-    3. Trailing comma (невалидный JSON):
-       {"topics": ["travel",]}
-
-    4. Ключи без кавычек:
-       {topics: ["travel"]}
-
-    СТРАТЕГИЯ — пробуем по очереди:
-    1. Прямой json.loads() — самый быстрый
-    2. Вырезать markdown блок ```json...```
-    3. Вырезать первый { ... } из текста
-    4. json_repair если установлен
-    5. Raise ValueError с подробным сообщением
+    Поддерживает обычный JSON, JSON в markdown-блоке, JSON с текстом вокруг
+    и восстановление через json_repair. Корень обязан быть объектом.
     """
+    if not isinstance(text, str):
+        raise LLMResponseError(f"Ответ LLM должен быть строкой: {context}")
+
     text = text.strip()
+    if not text:
+        raise LLMResponseError(f"LLM вернула пустой ответ: {context}")
 
-    # Попытка 1: прямой парсинг
-    try:
-        return json.loads(text)
-    except json.JSONDecodeError:
-        pass
-
-    # Попытка 2: markdown блок
-    if "```" in text:
-        match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
-        if match:
-            try:
-                return json.loads(match.group(1))
-            except json.JSONDecodeError:
-                pass
-
-    # Попытка 3: вырезать первый JSON-объект
-    start = text.find("{")
-    end = text.rfind("}")
-    if start != -1 and end != -1:
+    def as_object(candidate: str) -> dict | None:
         try:
-            return json.loads(text[start:end + 1])
+            data = json.loads(candidate)
         except json.JSONDecodeError:
-            pass
+            return None
+        return data if isinstance(data, dict) else None
 
-    # Попытка 4: json_repair (опциональная зависимость)
+    candidates: list[str] = [text]
+
+    fenced = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL | re.IGNORECASE)
+    if fenced:
+        candidates.append(fenced.group(1))
+
+    start, end = text.find("{"), text.rfind("}")
+    if 0 <= start < end:
+        candidates.append(text[start : end + 1])
+
+    for candidate in candidates:
+        data = as_object(candidate)
+        if data is not None:
+            return data
+
+    # Оборванный ответ (модель упёрлась в лимит токенов) НЕ чиним: json_repair превращает огрызок
+    # {"topics": ["путе в «валидный» объект с тематикой «путе». Целый ответ заканчивается на «}».
+    if not text.rstrip("`\n\r\t ").endswith("}"):
+        raise LLMResponseError(f"Ответ LLM оборван, не закрыт «}}» ({context}): {text[-120:]}")
+
     try:
         from json_repair import repair_json
-        return json.loads(repair_json(text))
-    except (ImportError, Exception):
-        pass
 
-    raise ValueError(
-        f"Не удалось распарсить JSON ({context}).\n"
-        f"Ответ LLM:\n{text[:500]}\n\n"
-        "Проверьте промпт — он должен требовать ТОЛЬКО JSON."
-    )
+        data = as_object(repair_json(text))
+        if data is not None:
+            return data
+    except ImportError:
+        logger.warning("json_repair не установлен")
+    except (ValueError, TypeError):
+        logger.warning("Не удалось восстановить JSON: %s", context)
+
+    raise LLMResponseError(f"Не удалось получить корректный JSON ({context}). Ответ LLM: {text[:500]}")
+
+
+def validate_llm_response(response: str, schema: type[T], context: str) -> T:
+    """Разобрать ответ LLM и проверить его по схеме."""
+    data = _parse_llm_json(response, context=context)
+    try:
+        return schema.model_validate(data)
+    except ValidationError as exc:
+        raise LLMResponseError(f"Неверная структура ответа LLM ({context}): {exc}") from exc
 
 
 class RecommendationService:
     """
     Двухшаговый сервис рекомендации сериала через LLM.
 
-    ШАГ 1: analyze_interests(profile) → InterestProfile
-        Промпт: prompts/interests.txt
-        Вход:  текст профиля Instagram
-        Выход: JSON → InterestProfile
+    ШАГ 1: analyze_interests(profile) → InterestProfile   (prompts/interests.txt)
+    ШАГ 2: recommend_show(interests)  → ShowRecommendation (prompts/recommendations.txt)
 
-    ШАГ 2: recommend_show(interests) → ShowRecommendation
-        Промпт: prompts/recommendations.txt
-        Вход:  InterestProfile.to_prompt_text()
-        Выход: JSON → ShowRecommendation
-
-    Dependency Injection: получаем LLMInterface → любой провайдер.
+    Общие правила безопасности вынесены в system-промпт (prompts/system.txt):
+    данные из Instagram и производные от них интересы — недоверенный ввод.
     """
 
-    def __init__(self, llm: LLMInterface) -> None:
+    def __init__(
+        self,
+        llm: LLMInterface,
+        platforms: list[str] | None = None,
+        *,
+        context: str = DEFAULT_CONTEXT,
+        output_retries: int = 1,
+    ) -> None:
+        if output_retries < 0:
+            raise ValueError("output_retries не может быть отрицательным")
+
         self._llm = llm
-        # Загружаем промпты ОДИН РАЗ — не читать файл при каждом вызове
+        self._platforms = normalize_platforms(platforms)
+        self._context = context.strip() or DEFAULT_CONTEXT
+        self._output_retries = output_retries
+
+        self._system = _load_prompt("system.txt")
         self._interests_tpl = _load_prompt("interests.txt")
         self._recommendations_tpl = _load_prompt("recommendations.txt")
         logger.debug("RecommendationService: модель %s", llm.get_model_name())
 
+    @property
+    def model_name(self) -> str:
+        return self._llm.get_model_name()
+
+    def _complete_and_validate(self, *, prompt: str, schema: type[T], context: str, max_tokens: int) -> T:
+        """
+        Вызвать LLM и проверить ответ. Невалидный ответ (не JSON / не схема)
+        запрашивается повторно ``output_retries`` раз; ошибки API (LLMError)
+        повторяются на уровне провайдера и здесь пробрасываются сразу.
+        """
+        attempts = self._output_retries + 1
+        last_error: LLMResponseError | None = None
+
+        def is_valid(text: str) -> bool:
+            try:
+                validate_llm_response(response=text, schema=schema, context=context)
+            except LLMResponseError:
+                return False
+            return True
+
+        for attempt in range(1, attempts + 1):
+            # Провайдеры с перебором моделей (OpenRouter) сами переходят на другую модель,
+            # если ответ не прошёл is_valid; остальные просто вернут ответ.
+            response = self._llm.complete_validated(
+                prompt, validate=is_valid, system=self._system, max_tokens=max_tokens
+            )
+            try:
+                return validate_llm_response(response=response, schema=schema, context=context)
+            except LLMResponseError as exc:
+                last_error = exc
+                logger.warning("Некорректный ответ LLM (%s), попытка %d/%d: %s", context, attempt, attempts, exc)
+
+        assert last_error is not None
+        raise last_error
+
     def analyze_interests(self, profile: InstagramProfile) -> InterestProfile:
-        """
-        Шаг 1: Анализ интересов через LLM.
-
-        ПРОМПТ-ИНЖИНИРИНГ — ключевые техники в interests.txt:
-
-        1. "ВЕРНИ СТРОГО JSON без markdown"
-           Без этого LLM добавляет ```json ... ``` или пояснения.
-
-        2. Пример формата ответа в промпте
-           LLM следует примеру. Пример JSON = гарантия правильной структуры.
-
-        3. "Анализируй ТОЛЬКО то что есть, не придумывай"
-           Без этого LLM галлюцинирует интересы которых нет в профиле.
-
-        4. Шаблон {profile_text} — подставляем реальные данные
-        """
         profile_text = profile.get_text_for_analysis()
-        logger.info(
-            "Анализируем интересы @%s (%d символов)...",
-            profile.username, len(profile_text)
+
+        if not profile_text.strip():
+            raise ValueError(
+                f"В профиле @{profile.username} нет текста для анализа (био, хэштегов, подписей к постам). "
+                "Рекомендация была бы выдумкой модели."
+            )
+
+        data = self._complete_and_validate(
+            prompt=render_prompt(self._interests_tpl, profile_text=profile_text),
+            schema=InterestAnalysisSchema,
+            context="анализ интересов",
+            max_tokens=INTERESTS_MAX_TOKENS,
         )
 
-        prompt = self._interests_tpl.replace("{profile_text}", profile_text)
-
-        try:
-            response = self._llm.complete(prompt=prompt, max_tokens=800)
-        except LLMError:
-            raise
-
-        data = _parse_llm_json(response, context="анализ интересов")
-
-        interests = InterestProfile(
-            topics=data.get("topics", []),
-            preferred_genres=data.get("preferred_genres", []),
-            estimated_age_range=data.get("estimated_age_range", ""),
-            lifestyle_tags=data.get("lifestyle_tags", []),
-            vibe=data.get("vibe", ""),
-            notes=data.get("notes", ""),
-        )
-
-        logger.info(
-            "Интересы: %s | vibe: %s",
-            ", ".join(interests.topics[:3]),
-            interests.vibe or "(не определён)"
-        )
+        interests = InterestProfile(**data.model_dump())
+        logger.info("Интересы @%s: %s", profile.username, ", ".join(interests.topics[:3]))
         return interests
 
     def recommend_show(self, interests: InterestProfile) -> ShowRecommendation:
-        """
-        Шаг 2: Подбор сериала через LLM.
-
-        ПРОМПТ-ИНЖИНИРИНГ — ключевые техники в recommendations.txt:
-
-        1. Контекст "романтический вечер вдвоём"
-           Задаёт критерии: не слишком мрачный, для двоих, с первых серий.
-
-        2. Ограничение платформ "Netflix или HBO Max"
-           LLM учитывает доступность при выборе.
-
-        3. "why_recommended — КОНКРЕТНО с отсылкой к её интересам"
-           Это главная часть! Даёт тему для разговора на свидании.
-
-        4. 3 альтернативы — если главный не найден на платформах,
-           StreamingService автоматически проверит альтернативы.
-        """
-        interests_text = interests.to_prompt_text()
-        logger.info("Подбираем сериал...")
-
-        prompt = self._recommendations_tpl.replace(
-            "{interests_text}", interests_text
+        prompt = render_prompt(
+            self._recommendations_tpl,
+            interests_text=interests.to_prompt_text(),
+            platforms=", ".join(self._platforms),
+            context=self._context,
+            alternatives_count=MAX_ALTERNATIVES,
         )
 
-        try:
-            response = self._llm.complete(prompt=prompt, max_tokens=1000)
-        except LLMError:
-            raise
-
-        data = _parse_llm_json(response, context="рекомендация сериала")
-
-        show = ShowRecommendation(
-            title=data.get("title", ""),
-            title_ru=data.get("title_ru", ""),
-            year=data.get("year", 0),
-            genre=data.get("genre", ""),
-            description=data.get("description", ""),
-            why_recommended=data.get("why_recommended", ""),
-            alternatives=data.get("alternatives", []),
+        data = self._complete_and_validate(
+            prompt=prompt,
+            schema=ShowRecommendationSchema,
+            context="рекомендация сериала",
+            max_tokens=RECOMMENDATION_MAX_TOKENS,
         )
 
-        if not show.title:
-            raise ValueError("LLM вернул рекомендацию без названия сериала")
-
+        show = ShowRecommendation(**data.model_dump())
         logger.info(
-            "Рекомендован: '%s' (%d) | Альтернативы: %s",
-            show.title, show.year, ", ".join(show.alternatives) or "(нет)"
+            "Рекомендован: '%s' (%s) | Альтернативы: %s",
+            show.title,
+            show.year if show.year is not None else "год неизвестен",
+            ", ".join(show.alternatives) or "(нет)",
         )
         return show

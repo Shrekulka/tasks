@@ -1,0 +1,15 @@
+{
+    "topics": [
+        "travel",
+        "cooking"
+    ],
+    "preferred_genres": [
+        "drama",
+        "comedy"
+    ],
+    "lifestyle_tags": [
+        "foodie"
+    ],
+    "vibe": "positive",
+    "notes": "Enjoys travel and cooking."
+}

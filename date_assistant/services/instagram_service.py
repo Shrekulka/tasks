@@ -1,11 +1,15 @@
 # services/instagram_service.py
 
 import re
-from interfaces.instagram import InstagramInterface, InstagramError
-from models.profile import InstagramProfile
+from urllib.parse import urlsplit
+
 from config.logger_config import get_logger
+from interfaces.instagram import InstagramError, InstagramInterface
+from models.profile import InstagramProfile
 
 logger = get_logger(__name__)
+
+_USERNAME_RE = re.compile(r"^[A-Za-z0-9._]{1,30}$")
 
 
 class InstagramService:
@@ -72,25 +76,61 @@ class InstagramService:
             ) from e
 
     @staticmethod
-    def _normalize_username(username: str) -> str:
+    def _normalize_username(value: str) -> str:
         """
-        Привести username к стандартному виду.
+        Нормализует Instagram username или URL профиля.
 
-        Обрабатываем все варианты которые может вставить пользователь.
+        Поддерживаемые варианты:
+
+            username
+            @username
+            username/
+            instagram.com/username
+            www.instagram.com/username
+            https://instagram.com/username/
+            https://www.instagram.com/username/?igsh=123
+
+        Query-параметры и fragments игнорируются.
+        Ссылки на публикации вместо профиля отклоняются.
         """
-        username = username.strip()
-        if username.startswith("@"):
-            username = username[1:]
-        for prefix in (
-                "https://www.instagram.com/",
-                "https://instagram.com/",
-                "www.instagram.com/",
-                "instagram.com/",
-        ):
-            if username.startswith(prefix):
-                username = username[len(prefix):]
-                break
-        return username.rstrip("/").lower()
+
+        if not isinstance(value, str):
+            raise ValueError("Username должен быть строкой")
+
+        value = value.strip()
+
+        if not value:
+            return ""
+
+        if value.startswith("@"):
+            value = value[1:]
+
+        looks_like_url = ("://" in value or value.lower().startswith(("instagram.com", "www.instagram.com")))
+
+        if looks_like_url:
+            url = (value if "://" in value else f"https://{value}")
+
+            parsed = urlsplit(url)
+
+            if parsed.scheme not in {"http", "https"}:
+                raise ValueError("Недопустимая схема URL")
+
+            host = (parsed.hostname or "").lower()
+
+            if host not in {"instagram.com", "www.instagram.com", }:
+                raise ValueError("Ссылка должна вести на instagram.com")
+
+            parts = [part for part in parsed.path.split("/") if part]
+
+            if len(parts) != 1:
+                raise ValueError("Передайте ссылку именно на профиль Instagram")
+
+            value = parts[0]
+
+        else:
+            value = value.rstrip("/")
+
+        return value.strip().lower()
 
     @staticmethod
     def _validate_username(username: str) -> None:
@@ -110,8 +150,8 @@ class InstagramService:
             raise ValueError(
                 f"Username слишком длинный: {len(username)} символов (макс. 30)"
             )
-        if not re.match(r'^[a-zA-Z0-9._]+$', username):
+        if not _USERNAME_RE.fullmatch(username):
             raise ValueError(
-                f"Некорректный username: {username!r}\n"
-                "Допустимы только буквы, цифры, точки и подчёркивания"
+                f"Некорректный username: {username!r}. "
+                "Допустимы буквы, цифры, точки и подчёркивания."
             )

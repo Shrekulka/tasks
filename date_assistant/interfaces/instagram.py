@@ -1,6 +1,7 @@
 # interfaces/instagram.py
 
 from abc import ABC, abstractmethod
+
 from models.profile import InstagramProfile
 
 

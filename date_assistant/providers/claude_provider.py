@@ -1,138 +1,77 @@
 # providers/claude_provider.py
 
-import time
 import anthropic
-from interfaces.llm import LLMInterface, LLMError
-from config.settings import config
+
 from config.logger_config import get_logger
+from interfaces.llm import LLMError, LLMInterface
+from utils.retry import RetryPolicy, is_transient_error, retry_call
 
 logger = get_logger(__name__)
+
+_PROVIDER = "claude"
+_TRANSIENT_TYPES = (anthropic.APIConnectionError, anthropic.APITimeoutError)
 
 
 class ClaudeProvider(LLMInterface):
     """
     LLM-провайдер через Anthropic Claude API.
 
-    ANTHROPIC SDK — базовый пример:
-        client = anthropic.Anthropic(api_key="sk-ant-...")
-        msg = client.messages.create(
-            model="claude-sonnet-4-20250514",
-            max_tokens=1024,
-            messages=[{"role": "user", "content": "Привет!"}]
-        )
-        print(msg.content[0].text)
+    Добавляет к SDK:
+    - system prompt как отдельный параметр;
+    - повторы с экспоненциальной задержкой и учётом Retry-After;
+    - конвертацию исключений SDK в LLMError.
 
-    МЫ ДОБАВЛЯЕМ:
-    - system prompt как отдельный параметр
-    - Retry с exponential backoff при rate limit (429)
-    - Конвертацию всех Anthropic-исключений в LLMError
+    Повторы SDK отключены (max_retries=0): ими управляет RetryPolicy,
+    иначе число попыток перемножилось бы.
     """
 
-    def __init__(self, api_key: str, model: str) -> None:
+    def __init__(
+        self,
+        api_key: str,
+        model: str,
+        timeout: float = 60.0,
+        retry: RetryPolicy | None = None,
+    ) -> None:
         if not api_key:
-            raise LLMError(
-                "ANTHROPIC_API_KEY не задан. Добавьте в .env файл.",
-                provider="claude"
-            )
-        self._client = anthropic.Anthropic(api_key=api_key)
+            raise LLMError("ANTHROPIC_API_KEY не задан. Добавьте ключ в .env.", provider=_PROVIDER)
+        if timeout <= 0:
+            raise ValueError("LLM_TIMEOUT должен быть больше нуля")
+
         self._model = model
+        self._retry = retry or RetryPolicy()
+        self._client = anthropic.Anthropic(api_key=api_key, max_retries=0, timeout=timeout)
 
     def get_model_name(self) -> str:
         return self._model
 
-    def complete(
-            self, prompt: str, system: str = "", max_tokens: int = 1024
-    ) -> str:
-        """
-        Отправить запрос к Claude с retry при rate limit.
+    def _send(self, prompt: str, system: str, max_tokens: int) -> str:
+        extra = {"system": system} if system else {}
+        message = self._client.messages.create(  # type: ignore[call-overload]  # system добавляется условно
+            model=self._model,
+            max_tokens=max_tokens,
+            messages=[{"role": "user", "content": prompt}],
+            **extra,
+        )
 
-        КЛЮЧЕВОЕ ОТЛИЧИЕ ANTHROPIC ОТ OPENAI:
+        text = "\n".join(block.text for block in message.content if getattr(block, "type", None) == "text").strip()
+        if not text:
+            raise LLMError("Claude вернул пустой текст", provider=_PROVIDER)
+        return text
 
-        Anthropic — system как ОТДЕЛЬНЫЙ параметр:
-            client.messages.create(
-                model=...,
-                system="Ты эксперт по сериалам...",    ← отдельный параметр
-                messages=[{"role": "user", "content": "..."}]
+    def complete(self, prompt: str, system: str = "", max_tokens: int = 1024) -> str:
+        try:
+            text = retry_call(
+                lambda: self._send(prompt, system, max_tokens),
+                retryable=lambda exc: is_transient_error(exc, _TRANSIENT_TYPES),
+                policy=self._retry,
             )
+        except anthropic.AuthenticationError as exc:
+            raise LLMError("Неверный ANTHROPIC_API_KEY", provider=_PROVIDER, original_error=exc) from exc
+        except anthropic.APIError as exc:
+            raise LLMError(f"Anthropic API ошибка: {exc}", provider=_PROVIDER, original_error=exc) from exc
 
-        OpenAI — system как ПЕРВОЕ СООБЩЕНИЕ:
-            client.chat.completions.create(
-                model=...,
-                messages=[
-                    {"role": "system", "content": "Ты эксперт..."},  ← первое
-                    {"role": "user", "content": "..."}
-                ]
-            )
+        logger.debug("Claude ответ: %d символов", len(text))
+        return text
 
-        Интерфейс complete(prompt, system) скрывает это различие.
-
-        EXPONENTIAL BACKOFF для rate limit:
-        Попытка 1: ждём 2 сек
-        Попытка 2: ждём 4 сек
-        Попытка 3: ждём 8 сек
-        Формула: 2^(attempt+1) секунд
-        Это стандартная практика работы с API.
-        """
-        if config.app.debug:
-            logger.debug(
-                "Claude запрос: model=%s, system=%s...",
-                self._model,
-                (system[:80] + "...") if system else "(нет)"
-            )
-
-        params = {
-            "model": self._model,
-            "max_tokens": max_tokens,
-            "messages": [{"role": "user", "content": prompt}],
-        }
-        if system:
-            params["system"] = system  # только у Anthropic!
-
-        max_retries = 3
-        for attempt in range(max_retries):
-            try:
-                message = self._client.messages.create(**params)
-                response_text = message.content[0].text
-
-                if config.app.debug:
-                    logger.debug(
-                        "Claude ответ: %d символов",
-                        len(response_text)
-                    )
-                return response_text
-
-            except anthropic.RateLimitError as e:
-                if attempt < max_retries - 1:
-                    wait = 2 ** (attempt + 1)  # 2, 4, 8 секунд
-                    logger.warning(
-                        "Rate limit, ждём %ds (попытка %d/%d)...",
-                        wait, attempt + 1, max_retries
-                    )
-                    time.sleep(wait)
-                else:
-                    raise LLMError(
-                        f"Rate limit после {max_retries} попыток",
-                        provider="claude", original_error=e
-                    )
-
-            except anthropic.AuthenticationError as e:
-                # 401 — неверный ключ. Ретраить бессмысленно.
-                raise LLMError(
-                    "Неверный ANTHROPIC_API_KEY. Проверьте .env.",
-                    provider="claude", original_error=e
-                )
-
-            except anthropic.APIConnectionError as e:
-                if attempt < max_retries - 1:
-                    time.sleep(2)
-                else:
-                    raise LLMError(
-                        "Не удалось подключиться к Anthropic API",
-                        provider="claude", original_error=e
-                    )
-
-            except anthropic.APIError as e:
-                raise LLMError(
-                    f"Anthropic API ошибка: {e}",
-                    provider="claude", original_error=e
-                )
+    def close(self) -> None:
+        self._client.close()

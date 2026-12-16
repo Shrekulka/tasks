@@ -1,13 +1,16 @@
 # interfaces/__init__.py
-# Делаем импорты удобными: from interfaces import LLMInterface
-# вместо:                   from interfaces.llm import LLMInterface
+# Удобные импорты: from interfaces import LLMInterface
 
-from interfaces.llm import LLMInterface, LLMError
-from interfaces.instagram import InstagramInterface, InstagramError
-from interfaces.streaming import StreamingInterface, StreamingError
+from interfaces.instagram import InstagramError, InstagramInterface
+from interfaces.llm import LLMError, LLMInterface, LLMResponseError
+from interfaces.streaming import StreamingError, StreamingInterface
 
 __all__ = [
-    "LLMInterface", "LLMError",
-    "InstagramInterface", "InstagramError",
-    "StreamingInterface", "StreamingError",
+    "InstagramError",
+    "InstagramInterface",
+    "LLMError",
+    "LLMInterface",
+    "LLMResponseError",
+    "StreamingError",
+    "StreamingInterface",
 ]

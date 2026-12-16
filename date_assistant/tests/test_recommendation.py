@@ -1,17 +1,15 @@
 # tests/test_recommendation.py
 
 import json
-import sys
-import os
 import unittest
 from unittest.mock import MagicMock
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import pytest
 
-from services.recommendation_service import RecommendationService, _parse_llm_json
-from models.profile import InstagramProfile, InstagramPost
+from interfaces.llm import LLMError, LLMInterface
+from models.profile import InstagramPost, InstagramProfile
 from models.recommendation import InterestProfile, ShowRecommendation
-from interfaces.llm import LLMInterface, LLMError
+from services.recommendation_service import RecommendationService, _parse_llm_json
 
 
 class MockLLM(LLMInterface):
@@ -41,7 +39,6 @@ class MockLLM(LLMInterface):
 VALID_INTERESTS_JSON = json.dumps({
     "topics": ["путешествия", "кулинария", "йога"],
     "preferred_genres": ["драмы", "комедии"],
-    "estimated_age_range": "25-30",
     "lifestyle_tags": ["активный", "foodie"],
     "vibe": "позитивный",
     "notes": "Любит Азию"
@@ -156,7 +153,7 @@ class TestRecommendShow(unittest.TestCase):
         service = RecommendationService(MockLLM(bad))
         with self.assertRaises(ValueError) as ctx:
             service.recommend_show(self._make_interests())
-        self.assertIn("названия", str(ctx.exception))
+        self.assertIn("title", str(ctx.exception))
 
 
 class TestInterestProfilePromptText(unittest.TestCase):
@@ -185,3 +182,97 @@ class TestInterestProfilePromptText(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+# ───────── дополнительные сценарии ─────────
+
+from interfaces.llm import LLMResponseError  # noqa: E402
+from models.llm_schemas import MAX_ALTERNATIVES, ShowRecommendationSchema  # noqa: E402
+from services.recommendation_service import render_prompt  # noqa: E402
+
+
+class SequenceLLM(LLMInterface):
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.prompts = []
+        self.systems = []
+
+    def complete(self, prompt, system="", max_tokens=1024):
+        self.prompts.append(prompt)
+        self.systems.append(system)
+        return self.responses.pop(0)
+
+    def get_model_name(self):
+        return "seq"
+
+
+def _profile():
+    return InstagramProfile(username="t", bio="йога", posts=[InstagramPost(caption="Бали", hashtags=["travel"])])
+
+
+def test_invalid_json_is_re_requested_once():
+    llm = SequenceLLM(["не json", VALID_INTERESTS_JSON])
+    result = RecommendationService(llm).analyze_interests(_profile())
+    assert "путешествия" in result.topics and len(llm.prompts) == 2
+
+
+def test_gives_up_after_output_retries():
+    llm = SequenceLLM(["плохо", "опять плохо"])
+    with pytest.raises(LLMResponseError):
+        RecommendationService(llm, output_retries=1).analyze_interests(_profile())
+
+
+def test_empty_profile_fails_before_calling_llm():
+    llm = SequenceLLM([])
+    with pytest.raises(ValueError, match="нет текста"):
+        RecommendationService(llm).analyze_interests(InstagramProfile(username="empty"))
+    assert llm.prompts == []
+
+
+def test_system_prompt_is_sent_and_context_is_dynamic():
+    llm = SequenceLLM([VALID_RECOMMENDATION_JSON])
+    service = RecommendationService(llm, platforms=["netflix", "hbo"], context="семейный вечер с детьми")
+    service.recommend_show(InterestProfile(topics=["йога"]))
+    assert llm.systems[0] and "семейный вечер с детьми" in llm.prompts[0]
+    assert "netflix, hbo" in llm.prompts[0] and f"{MAX_ALTERNATIVES} альтернативы" in llm.prompts[0]
+
+
+def test_render_prompt_is_single_pass():
+    out = render_prompt("A={a} B={b} C={c}", a="{b}", b="X")
+    assert out == "A={b} B=X C={c}"
+
+
+def test_schema_is_lenient_about_bad_year_and_alternatives():
+    data = ShowRecommendationSchema.model_validate(
+        {"title": "Succession", "year": 2200, "why_recommended": "x",
+         "alternatives": ["succession", "A", "a", "B", "C", "D"]}
+    )
+    assert data.year is None and data.alternatives == ["A", "B", "C"]
+
+
+# ───────── оборванные ответы (лог: «Интересы: путе») ─────────
+
+from models.llm_schemas import InterestAnalysisSchema  # noqa: E402
+
+
+def test_truncated_json_is_not_repaired_into_a_fake_answer():
+    with pytest.raises(LLMResponseError, match="оборван"):
+        _parse_llm_json('{"topics": ["путе', "t")
+    with pytest.raises(LLMResponseError):
+        _parse_llm_json('{"title": "The White Lo', "t")
+
+
+def test_complete_but_sloppy_json_is_still_repaired():
+    assert _parse_llm_json('{"a": 1, "b": [1, 2,],}', "t") == {"a": 1, "b": [1, 2]}
+    assert _parse_llm_json('```json\n{"a": 1}\n```', "t") == {"a": 1}
+
+
+def test_incomplete_interest_profile_is_rejected():
+    with pytest.raises(Exception, match="неполный"):
+        InterestAnalysisSchema.model_validate({"topics": ["путе"]})            # нет vibe — огрызок
+    ok_ = InterestAnalysisSchema.model_validate({"topics": ["путешествия"], "vibe": "тёплый"})
+    assert ok_.topics == ["путешествия"]
+
+
+def test_recommendation_without_reason_is_rejected_as_incomplete():
+    with pytest.raises(Exception, match="неполный"):
+        ShowRecommendationSchema.model_validate({"title": "Succession", "year": 2018})

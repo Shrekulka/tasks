@@ -1,8 +1,3 @@
-
-openai
-anthropic
-httpx
-json-repair
-environs
-instaloader
-colorama
+# Единственный источник зависимостей — pyproject.toml.
+# Установка: pip install -r requirements.txt   (из папки проекта)
+-e .

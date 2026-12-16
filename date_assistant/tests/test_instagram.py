@@ -15,18 +15,13 @@
   Принцип: тестируем собственный код в изоляции от внешних сервисов.
 """
 
-import sys
-import os
 import unittest
 from unittest.mock import MagicMock
 
-# Добавляем корень проекта в sys.path для корректных импортов при запуске тестов
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from services.instagram_service import InstagramService
-from providers.instagram_provider import MockInstagramProvider
-from models.profile import InstagramProfile, InstagramPost
 from interfaces.instagram import InstagramError
+from models.profile import InstagramPost, InstagramProfile
+from providers.instagram_provider import MockInstagramProvider
+from services.instagram_service import InstagramService
 
 
 class TestNormalization(unittest.TestCase):

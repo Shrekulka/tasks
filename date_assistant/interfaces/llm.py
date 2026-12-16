@@ -1,6 +1,7 @@
 # interfaces/llm.py
 
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 
 
 class LLMInterface(ABC):
@@ -42,6 +43,25 @@ class LLMInterface(ABC):
         """
         ...
 
+    def complete_validated(
+            self,
+            prompt: str,
+            *,
+            validate: Callable[[str], bool] | None = None,
+            system: str = "",
+            max_tokens: int = 1024,
+    ) -> str:
+        """
+        Получить ответ, прошедший проверку ``validate``.
+
+        По умолчанию — один вызов complete(): провайдер с единственной моделью
+        не может «подставить другую», проверку делает вызывающий код.
+        Провайдеры с подбором моделей (OpenRouter) переопределяют метод: ответ,
+        не прошедший проверку (например, невалидный JSON), считается неудачей
+        ЭТОЙ модели, и запрос уходит следующей модели в рамках одного вызова.
+        """
+        return self.complete(prompt, system=system, max_tokens=max_tokens)
+
     @abstractmethod
     def get_model_name(self) -> str:
         """
@@ -79,8 +99,18 @@ class LLMError(Exception):
             self,
             message: str,
             provider: str = "",
-            original_error: Exception = None
+            original_error: Exception | None = None
     ):
         self.provider = provider
         self.original_error = original_error  # оригинальное для отладки
         super().__init__(f"[{provider}] {message}" if provider else message)
+
+
+class LLMResponseError(LLMError, ValueError):
+    """
+    LLM ответила, но ответ непригоден: не JSON или не проходит схему.
+
+    Наследует и LLMError (ловится общим обработчиком LLM-ошибок),
+    и ValueError (обратная совместимость с кодом и тестами,
+    которые ждут ValueError).
+    """

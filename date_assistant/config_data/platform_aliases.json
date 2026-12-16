@@ -1,0 +1,7 @@
+{
+  "netflix": ["Netflix"],
+  "hbo": ["HBO Max", "Max", "HBO"],
+  "prime": ["Prime Video", "Amazon Prime", "Amazon Prime Video"],
+  "disney": ["Disney+", "Disney Plus"],
+  "apple": ["Apple TV+", "Apple TV Plus", "AppleTV+"]
+}

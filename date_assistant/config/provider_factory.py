@@ -1,129 +1,79 @@
 # config/provider_factory.py
 
-from interfaces.llm import LLMInterface
-from interfaces.instagram import InstagramInterface
-from interfaces.streaming import StreamingInterface
-from config.settings import config
 from config.logger_config import get_logger
+from config.provider_registry import LLM_PROVIDER_REGISTRY
+from config.settings import Config
+from interfaces.instagram import InstagramInterface
+from interfaces.llm import LLMInterface
+from interfaces.streaming import StreamingInterface
+from utils.platforms import load_platform_aliases
 
 logger = get_logger(__name__)
 
 
 class ProviderFactory:
     """
-    Фабрика провайдеров.
+    Централизованное создание внешних провайдеров.
 
-    БЕЗ фабрики — логика создания размазана по всему коду:
-        # В use_cases/analyze_profile.py:
-        if config.app.default_llm == "claude":
-            llm = ClaudeProvider(config.anthropic.api_key, config.anthropic.model)
-        elif config.app.default_llm == "openai":
-            llm = OpenAIProvider(config.openai.api_key, config.openai.model)
-        # ... и то же самое в тестах, и возможно в других местах
-
-    С фабрикой — одна строка везде:
-        llm = ProviderFactory.create_llm()
-
-    Добавить новый провайдер?
-    Добавляем elif в фабрику — весь остальной код не меняется.
-
-    Все методы @staticmethod — не нужен экземпляр ProviderFactory,
-    просто вызываем ProviderFactory.create_llm().
+    Конфигурация передаётся извне; бизнес-логика фабрику не использует.
     """
 
-    @staticmethod
-    def create_llm(provider_name: str = None) -> LLMInterface:
-        """
-        Создать LLM-провайдер.
+    def __init__(self, settings: Config) -> None:
+        self._settings = settings
 
-        Args:
-            provider_name: None = из config.app.default_llm
+    def create_llm(self, provider_name: str | None = None) -> LLMInterface:
+        name = (provider_name or self._settings.app.default_llm).strip().lower()
+        spec = LLM_PROVIDER_REGISTRY.get(name)
 
-        Пример:
-            llm = ProviderFactory.create_llm()           # из .env
-            llm = ProviderFactory.create_llm("openai")   # явно
-            llm = ProviderFactory.create_llm("deepseek") # дешевле для тестов
+        if spec is None:
+            raise ValueError(f"Неизвестный LLM-провайдер: {name}. Доступные: {', '.join(LLM_PROVIDER_REGISTRY)}")
 
-        Почему импорты ВНУТРИ if, а не вверху файла?
+        logger.info("Создаём LLM-провайдер: %s", name)
+        return spec.create(self._settings)
 
-        Причина 1 — не падать если пакет не установлен:
-            import anthropic  # вверху файла: упадёт даже если используем openai
-            # Если установлен только openai — импорт anthropic сломает запуск
+    def create_instagram(self, *, force_mock: bool = False) -> InstagramInterface:
+        cfg = self._settings.instagram
 
-        Причина 2 — избежать circular imports:
-            providers/claude_provider.py импортирует config.settings
-            config.provider_factory импортировал бы claude_provider вверху
-            → circular import
-        """
-        name = provider_name or config.app.default_llm
-        logger.info("Создаём LLM провайдер: %s", name)
-
-        if name == "claude":
-            from providers.claude_provider import ClaudeProvider
-            return ClaudeProvider(
-                api_key=config.anthropic.api_key,
-                model=config.anthropic.model,
-            )
-        elif name == "openai":
-            from providers.openai_provider import OpenAIProvider
-            return OpenAIProvider(
-                api_key=config.openai.api_key,
-                model=config.openai.model,
-            )
-        elif name == "deepseek":
-            from providers.deepseek_provider import DeepSeekProvider
-            return DeepSeekProvider(
-                api_key=config.deepseek.api_key,
-                model=config.deepseek.model,
-                base_url=config.deepseek.base_url,
-            )
-        else:
-            raise ValueError(
-                f"Неизвестный LLM: {name!r}. Доступные: claude, openai, deepseek"
-            )
-
-    @staticmethod
-    def create_instagram() -> InstagramInterface:
-        """
-        Создать Instagram-провайдер.
-
-        Автовыбор: если INSTAGRAM_USE_MOCK=true → MockInstagramProvider.
-
-        Это позволяет разрабатывать без интернета:
-            INSTAGRAM_USE_MOCK=true python main.py anyname
-
-        И запускать CI/CD без зависимости от Instagram:
-            # В GitHub Actions:
-            INSTAGRAM_USE_MOCK=true pytest tests/
-        """
-        use_mock = config.instagram.use_mock
-        logger.info("Instagram провайдер: %s", "MOCK" if use_mock else "REAL")
-
-        if use_mock:
+        if force_mock or cfg.use_mock:
             from providers.instagram_provider import MockInstagramProvider
+
+            logger.info("Instagram провайдер: MOCK")
             return MockInstagramProvider()
 
         from providers.instagram_provider import InstaloaderInstagramProvider
+
+        logger.info("Instagram провайдер: REAL")
         return InstaloaderInstagramProvider(
-            max_posts=config.instagram.max_posts,
-            request_delay=config.instagram.request_delay,
+            max_posts=cfg.max_posts,
+            request_delay=cfg.request_delay,
+            request_timeout=cfg.request_timeout,
         )
 
-    @staticmethod
-    def create_streaming() -> StreamingInterface:
-        """
-        Создать провайдер стриминговых сервисов.
+    def create_streaming(self) -> StreamingInterface:
+        cfg = self._settings.watchmode
 
-        Если WATCHMODE_API_KEY не задан → MockStreamingProvider.
-        Mock возвращает "не найдено" — честно показывает что ключ нужен,
-        но не ломает всё приложение.
-        """
-        has_key = bool(config.watchmode.api_key)
-        logger.info("Streaming провайдер: %s", "WATCHMODE" if has_key else "MOCK")
-
-        if not has_key:
+        if cfg.provider == "mock":
             from providers.watchmode_provider import MockStreamingProvider
+
+            logger.info("Streaming провайдер: MOCK")
             return MockStreamingProvider()
 
-        from providers.watchmode_provider import WatchmodeProvider
-        return WatchmodeProvider(api_key=config.watchmode.api_key)
+        if cfg.provider == "watchmode":
+            if not cfg.api_key:
+                raise ValueError("WATCHMODE_API_KEY не задан")
+
+            from providers.watchmode_provider import WatchmodeProvider
+
+            logger.info("Streaming провайдер: WATCHMODE (region=%s)", cfg.region)
+            return WatchmodeProvider(
+                api_key=cfg.api_key,
+                region=cfg.region,
+                timeout=cfg.timeout,
+                platform_aliases=load_platform_aliases(),
+                catalog_ttl_seconds=cfg.catalog_ttl_seconds,
+                catalog_stale_seconds=cfg.catalog_stale_seconds,  # раньше не передавался — настройка не работала
+                access_types=cfg.access_types,
+                retry=cfg.retry_policy(),
+            )
+
+        raise ValueError(f"Неизвестный Streaming Provider: {cfg.provider}")
