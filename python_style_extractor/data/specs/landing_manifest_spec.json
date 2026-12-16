@@ -8570,8 +8570,8 @@
                 "rel_geometry": {
                   "x": 369.5,
                   "y": 47.5,
-                  "width": 25.0,
-                  "height": 18.0,
+                  "width": 26.0,
+                  "height": 20.0,
                   "parent_width": 1338.0,
                   "parent_height": 529.0,
                   "absolute_x": 45700.5,
@@ -8599,8 +8599,8 @@
                   "counter_axis_sizing_mode": "AUTO",
                   "layout_align": "INHERIT",
                   "layout_grow": 0.0,
-                  "width": 25.0,
-                  "height": 18.0,
+                  "width": 26.0,
+                  "height": 20.0,
                   "clips_content": false,
                   "extras": {
                     "layoutMode": null,
@@ -8636,10 +8636,10 @@
                   "extras": {
                     "effects": [],
                     "render_bounds": {
-                      "x": 45701.3359375,
-                      "y": 76254.8046875,
-                      "width": 23.26953125,
-                      "height": 11.6953125
+                      "x": 45701.453125,
+                      "y": 76256.6875,
+                      "width": 24.1328125,
+                      "height": 11.8125
                     }
                   }
                 },
@@ -8792,14 +8792,14 @@
                 "name": "Group 1707480704",
                 "type": "GROUP",
                 "rel_geometry": {
-                  "x": 210.0,
-                  "y": -266.0,
+                  "x": 196.0,
+                  "y": -227.0,
                   "width": 918.0,
                   "height": 918.0,
                   "parent_width": 1338.0,
                   "parent_height": 529.0,
-                  "absolute_x": 45541.0,
-                  "absolute_y": 75939.0
+                  "absolute_x": 45527.0,
+                  "absolute_y": 75978.0
                 },
                 "layout": {
                   "is_flex": false,
@@ -8860,7 +8860,7 @@
                   "extras": {
                     "effects": [],
                     "render_bounds": {
-                      "x": 45541.0,
+                      "x": 45527.0,
                       "y": 76205.0,
                       "width": 918.0,
                       "height": 529.0
@@ -8891,8 +8891,8 @@
                       "height": 918.0,
                       "parent_width": 918.0,
                       "parent_height": 918.0,
-                      "absolute_x": 45541.0,
-                      "absolute_y": 75939.0
+                      "absolute_x": 45527.0,
+                      "absolute_y": 75978.0
                     },
                     "layout": {
                       "is_flex": false,
@@ -8961,7 +8961,7 @@
                       "extras": {
                         "effects": [],
                         "render_bounds": {
-                          "x": 45541.0,
+                          "x": 45527.0,
                           "y": 76205.0,
                           "width": 918.0,
                           "height": 529.0
@@ -8993,8 +8993,8 @@
                       "height": 918.0,
                       "parent_width": 918.0,
                       "parent_height": 918.0,
-                      "absolute_x": 45541.0,
-                      "absolute_y": 75939.0
+                      "absolute_x": 45527.0,
+                      "absolute_y": 75978.0
                     },
                     "layout": {
                       "is_flex": false,
@@ -9055,7 +9055,7 @@
                       "extras": {
                         "effects": [],
                         "render_bounds": {
-                          "x": 45541.0,
+                          "x": 45527.0,
                           "y": 76205.0,
                           "width": 918.0,
                           "height": 529.0
@@ -9087,8 +9087,8 @@
                       "height": 13.0,
                       "parent_width": 918.0,
                       "parent_height": 918.0,
-                      "absolute_x": 45797.0,
-                      "absolute_y": 76134.0
+                      "absolute_x": 45783.0,
+                      "absolute_y": 76173.0
                     },
                     "layout": {
                       "is_flex": false,
@@ -9175,8 +9175,8 @@
                           "height": 13.0,
                           "parent_width": 39.670021057128906,
                           "parent_height": 13.0,
-                          "absolute_x": 45805.671875,
-                          "absolute_y": 76134.0
+                          "absolute_x": 45791.671875,
+                          "absolute_y": 76173.0
                         },
                         "layout": {
                           "is_flex": false,
@@ -9282,8 +9282,8 @@
                           "height": 6.502963542938232,
                           "parent_width": 39.670021057128906,
                           "parent_height": 13.0,
-                          "absolute_x": 45797.0,
-                          "absolute_y": 76136.984375
+                          "absolute_x": 45783.0,
+                          "absolute_y": 76175.984375
                         },
                         "layout": {
                           "is_flex": false,
@@ -9391,8 +9391,8 @@
                       "height": 13.0,
                       "parent_width": 918.0,
                       "parent_height": 918.0,
-                      "absolute_x": 46216.0,
-                      "absolute_y": 76116.0
+                      "absolute_x": 46202.0,
+                      "absolute_y": 76155.0
                     },
                     "layout": {
                       "is_flex": false,
@@ -9479,8 +9479,8 @@
                           "height": 13.0,
                           "parent_width": 29.71689796447754,
                           "parent_height": 13.0,
-                          "absolute_x": 46224.71875,
-                          "absolute_y": 76116.0
+                          "absolute_x": 46210.71875,
+                          "absolute_y": 76155.0
                         },
                         "layout": {
                           "is_flex": false,
@@ -9586,8 +9586,8 @@
                           "height": 6.538025379180908,
                           "parent_width": 29.71689796447754,
                           "parent_height": 13.0,
-                          "absolute_x": 46216.0,
-                          "absolute_y": 76119.0
+                          "absolute_x": 46202.0,
+                          "absolute_y": 76158.0
                         },
                         "layout": {
                           "is_flex": false,
@@ -9972,9 +9972,9 @@
                         },
                         "children": [
                           {
-                            "id": "2196:13933",
+                            "id": "3322:25989",
                             "name": "Get Started Today",
-                            "type": "TEXT",
+                            "type": "COMPONENT",
                             "rel_geometry": {
                               "x": 14.0,
                               "y": 12.5,
@@ -9995,11 +9995,11 @@
                               "padding_left": 0.0,
                               "align_items": "flex-start",
                               "justify_content": "flex-start",
-                              "sizing_horizontal": "HUG",
-                              "sizing_vertical": "HUG",
+                              "sizing_horizontal": "FIXED",
+                              "sizing_vertical": "FIXED",
                               "intended_single_line": false,
                               "wrap": false,
-                              "layout_strategy": "flow",
+                              "layout_strategy": "relative",
                               "h_constraint": "left",
                               "v_constraint": "top",
                               "layout_positioning": "AUTO",
@@ -10019,14 +10019,14 @@
                             },
                             "style": {
                               "bg_color": null,
-                              "text_color": "rgba(255, 255, 255, 1.0)",
+                              "text_color": null,
                               "text_gradient": null,
-                              "font_family": "PP Mori",
-                              "font_size": 14.0,
-                              "font_weight": 400,
-                              "line_height_percent": 100.0,
-                              "letter_spacing": -0.7000000000000001,
-                              "text_align": "center",
+                              "font_family": null,
+                              "font_size": null,
+                              "font_weight": null,
+                              "line_height_percent": null,
+                              "letter_spacing": null,
+                              "text_align": null,
                               "border_radius": 0.0,
                               "border_color": null,
                               "border_width": 0.0,
@@ -10044,14 +10044,14 @@
                               "extras": {
                                 "effects": [],
                                 "render_bounds": {
-                                  "x": 45946.15234375,
+                                  "x": 45945.0,
                                   "y": 76399.0,
-                                  "width": 108.16015625,
+                                  "width": 110.0,
                                   "height": 13.296875
                                 }
                               }
                             },
-                            "characters": "Get Started Today",
+                            "characters": null,
                             "semantic_role": null,
                             "component_role": null,
                             "html_tag": "div",
@@ -10059,11 +10059,106 @@
                             "asset_path": null,
                             "asset_format": null,
                             "render_strategy": "native",
-                            "component_name": null,
+                            "component_name": "Get Started Today",
                             "extras": {
-                              "raw_type": "TEXT"
+                              "raw_type": "COMPONENT"
                             },
-                            "children": []
+                            "children": [
+                              {
+                                "id": "2196:13933",
+                                "name": "Get Started Today",
+                                "type": "TEXT",
+                                "rel_geometry": {
+                                  "x": 0.0,
+                                  "y": 0.0,
+                                  "width": 110.0,
+                                  "height": 10.0,
+                                  "parent_width": 110.0,
+                                  "parent_height": 10.0,
+                                  "absolute_x": 45945.0,
+                                  "absolute_y": 76399.5
+                                },
+                                "layout": {
+                                  "is_flex": false,
+                                  "direction": "column",
+                                  "gap": 0.0,
+                                  "padding_top": 0.0,
+                                  "padding_right": 0.0,
+                                  "padding_bottom": 0.0,
+                                  "padding_left": 0.0,
+                                  "align_items": "flex-start",
+                                  "justify_content": "flex-start",
+                                  "sizing_horizontal": "HUG",
+                                  "sizing_vertical": "HUG",
+                                  "intended_single_line": false,
+                                  "wrap": false,
+                                  "layout_strategy": "flow",
+                                  "h_constraint": "scale",
+                                  "v_constraint": "scale",
+                                  "layout_positioning": "AUTO",
+                                  "primary_axis_sizing_mode": "AUTO",
+                                  "counter_axis_sizing_mode": "AUTO",
+                                  "layout_align": "INHERIT",
+                                  "layout_grow": 0.0,
+                                  "width": 110.0,
+                                  "height": 10.0,
+                                  "clips_content": false,
+                                  "extras": {
+                                    "layoutMode": null,
+                                    "layoutPositioning": "AUTO",
+                                    "layoutGrow": 0,
+                                    "layoutAlign": null
+                                  }
+                                },
+                                "style": {
+                                  "bg_color": null,
+                                  "text_color": "rgba(255, 255, 255, 1.0)",
+                                  "text_gradient": null,
+                                  "font_family": "PP Mori",
+                                  "font_size": 14.0,
+                                  "font_weight": 400,
+                                  "line_height_percent": 100.0,
+                                  "letter_spacing": -0.7000000000000001,
+                                  "text_align": "center",
+                                  "border_radius": 0.0,
+                                  "border_color": null,
+                                  "border_width": 0.0,
+                                  "opacity": 1.0,
+                                  "blend_mode": "PASS_THROUGH",
+                                  "bg_is_gradient_approx": false,
+                                  "bg_gradient": null,
+                                  "bg_is_image": false,
+                                  "image_fill": null,
+                                  "retint_hue_deg": null,
+                                  "retint_saturate": null,
+                                  "retint_brightness": null,
+                                  "retinted": false,
+                                  "custom_css": {},
+                                  "extras": {
+                                    "effects": [],
+                                    "render_bounds": {
+                                      "x": 45946.15234375,
+                                      "y": 76399.0,
+                                      "width": 108.16015625,
+                                      "height": 13.296875
+                                    }
+                                  }
+                                },
+                                "characters": "Get Started Today",
+                                "semantic_role": null,
+                                "component_role": null,
+                                "html_tag": "div",
+                                "asset_id": null,
+                                "asset_path": null,
+                                "asset_format": null,
+                                "render_strategy": "native",
+                                "component_name": null,
+                                "extras": {
+                                  "raw_type": "TEXT"
+                                },
+                                "children": []
+                              }
+                            ]
                           }
                         ]
                       },
@@ -16258,6 +16353,23 @@
           "source_node_id": "2196:13973"
         },
         {
+          "id": "2196:13916",
+          "name": "grid",
+          "asset_type": "png",
+          "path": "assets/e341ae47c43c.png",
+          "geometry": {
+            "x": -77.0,
+            "y": 229.0,
+            "width": 1492.0,
+            "height": 360.0,
+            "parent_width": 1338.0,
+            "parent_height": 529.0,
+            "absolute_x": 45254.0,
+            "absolute_y": 76434.0
+          },
+          "source_node_id": "2196:13916"
+        },
+        {
           "id": "I2196:13937;970:2899;1:2644",
           "name": "arrow-right",
           "asset_type": "png",
@@ -16280,33 +16392,16 @@
           "asset_type": "png",
           "path": "assets/fba3a90845d3.png",
           "geometry": {
-            "x": 210.0,
-            "y": -266.0,
+            "x": 196.0,
+            "y": -227.0,
             "width": 918.0,
             "height": 918.0,
             "parent_width": 1338.0,
             "parent_height": 529.0,
-            "absolute_x": 45541.0,
-            "absolute_y": 75939.0
+            "absolute_x": 45527.0,
+            "absolute_y": 75978.0
           },
           "source_node_id": "2196:13921"
-        },
-        {
-          "id": "2196:13916",
-          "name": "grid",
-          "asset_type": "png",
-          "path": "assets/e341ae47c43c.png",
-          "geometry": {
-            "x": -77.0,
-            "y": 229.0,
-            "width": 1492.0,
-            "height": 360.0,
-            "parent_width": 1338.0,
-            "parent_height": 529.0,
-            "absolute_x": 45254.0,
-            "absolute_y": 76434.0
-          },
-          "source_node_id": "2196:13916"
         }
       ],
       "reference_image": "assets/ref_2e8a465d.png",
@@ -16362,13 +16457,17 @@
     "provider": "openrouter",
     "base_url": "https://openrouter.ai/api/v1",
     "api_key_env": "OPENROUTER_API_KEYS",
-    "models": [
-      "nex-agi/nex-n2.5-pro:free",
-      "google/gemma-4-31b-it:free",
-      "cohere/north-mini-code:free"
-    ],
+    "models": [],
     "temperature": 0.0,
     "supports_json_mode": false,
-    "timeout_seconds": 60
+    "timeout_seconds": 60,
+    "min_context_length": 8000,
+    "max_models_tried": 10,
+    "catalog_ttl_seconds": 3600,
+    "quota_cache_seconds": 30,
+    "upstream_quarantine_seconds": 60,
+    "max_upstream_limited_models": 2,
+    "rate_pause_seconds": 60,
+    "account_pause_seconds": 3600
   }
 }

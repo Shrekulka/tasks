@@ -83,7 +83,10 @@ from scripts.models import (
     HTMLTag,
 )
 from scripts.paths import PROJECT_ROOT, CONFIGS_DIR, SPECS_DIR, OUTPUT_BASE, ASSETS_DIR
-from scripts.utils import ConfigLoader, mask_secret, get_free_models, keyword_match
+from scripts.utils import ConfigLoader, mask_secret, keyword_match
+from scripts.openrouter_runtime import (
+    OpenRouterFailure, invoke_openrouter, is_openrouter_config, list_openrouter_models,
+)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s", datefmt="%H:%M:%S")
 logger = logging.getLogger("generate_landing")
@@ -779,7 +782,10 @@ class LLMFactory:
         temperature = float(llm_cfg.get("temperature", 0.0))
         llm_settings = pipeline_settings.get("llm", {})
         timeout = float(llm_cfg.get("timeout_seconds", 60))
-        max_retries = int(llm_settings.get("client_max_retries", 1))
+        # OpenAI SDK retrying 429 internally hides the response from our policy
+        # and can issue duplicate requests with the same model/key. OpenRouter
+        # retries are handled explicitly by OpenRouterRuntime.
+        max_retries = 0 if is_openrouter_config(llm_cfg) else int(llm_settings.get("client_max_retries", 1))
         kwargs = {}
         if llm_cfg.get("supports_json_mode", False):
             kwargs["model_kwargs"] = {"response_format": {"type": "json_object"}}
@@ -871,9 +877,11 @@ class AIVisualQAReviewer:
     ) -> dict[str, Any]:
         """Просит vision-модель найти в финальном рендере нарушения Design Contract.
 
-        Перебирает модели из `llm_cfg["models"]` (для каждой — все ключи) до
-        первого успешного ответа. Политика отказоустойчивости та же, что у
-        `SemanticResolver.resolve_ambiguities_with_llm`: при `required=false`
+        Для OpenRouter динамически получает только бесплатные vision-модели
+        (текст + изображение на входе) и использует общую политику классификации
+        ошибок. Upstream `429` переключает модель с тем же ключом; только ошибка
+        самого ключа переключает API-ключ. Для других провайдеров используются
+        настроенные в `llm_cfg["models"]` модели. При `required=false`
         недоступность LLM не блокирует pipeline, при `required=true` вызывает ошибку.
 
         Args:
@@ -915,13 +923,53 @@ class AIVisualQAReviewer:
         models_to_try = [str(m).strip() for m in (llm_cfg.get("models") or [llm_cfg.get("model", "")]) if
                          str(m).strip()]
         llm_required = bool(llm_cfg.get("required", False))
-        if not keys or not models_to_try:
+        dynamic_openrouter = is_openrouter_config(llm_cfg)
+        if not keys or (not models_to_try and not dynamic_openrouter):
             if llm_required:
                 raise RuntimeError("AI Visual QA: required=true, но нет ключей/моделей.")
             return {"status": "not_reviewed", "reason": "no_keys_or_models"}
 
         images_b64 = [cls._encode_image_b64(final_screenshot), cls._encode_image_b64(reference_style_source)]
         images_b64.extend(cls._encode_image_b64(p) for p in reference_composition_sources)
+        if is_openrouter_config(llm_cfg):
+            async def call_openrouter(model_name: str, api_key: str):
+                current_cfg = llm_cfg | {"model": model_name}
+                client = LLMFactory.create(current_cfg, api_key, PIPELINE_SETTINGS)
+                message = HumanMessage(content=[{"type": "text", "text": prompt_text}, *[
+                    {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}}
+                    for b64 in images_b64
+                ]])
+                return await client.ainvoke([message])
+
+            def parse_openrouter_visual(raw_response):
+                raw = raw_response.content if isinstance(raw_response.content, str) else str(raw_response.content)
+                cleaned = raw.strip()
+                if cleaned.startswith("```"):
+                    cleaned = cleaned.strip("`")
+                    cleaned = cleaned[cleaned.find("{"):]
+                parsed = json.loads(cleaned)
+                if not isinstance(parsed, dict):
+                    raise ValueError("AI Visual QA response must be a JSON object")
+                return parsed
+
+            try:
+                async with semaphore:
+                    model_used, parsed = await invoke_openrouter(
+                        llm_cfg,
+                        keys,
+                        task="vision",
+                        workload="AI Visual QA",
+                        call=call_openrouter,
+                        parse=parse_openrouter_visual,
+                    )
+                parsed["_model_used"] = model_used
+                return parsed
+            except OpenRouterFailure as err:
+                logger.warning("AI Visual QA: OpenRouter не смог выполнить проверку: %s", err)
+                if llm_required:
+                    raise RuntimeError(f"AI Visual QA: required=true, {err}") from err
+                return {"status": "not_reviewed", "reason": "openrouter_models_unavailable"}
+
         async with semaphore:
             for model_name in models_to_try:
                 for api_key in keys:
@@ -1209,9 +1257,10 @@ class SemanticResolver:
 
     @staticmethod
     def _is_rate_limit_error(err_str: str) -> bool:
-        """Проверяет, что ошибка — превышение лимита запросов (HTTP 429).
+        """Legacy-классификатор rate limit для НЕ-OpenRouter OpenAI-compatible endpoints.
 
-        Это проблема ключа: нужно сменить ключ, а не модель.
+        OpenRouter обрабатывается через `OpenRouterRuntime`, где upstream 429
+        переключает модель, а не ключ.
 
         Args:
             err_str: Текст исключения или сообщения API.
@@ -1286,13 +1335,13 @@ class SemanticResolver:
           * `enabled=true`, `required=true` — LLM обязателен: окончательный
             отказ приводит к `RuntimeError`.
 
-        Порядок перебора: для каждой модели по очереди пробуются все ключи
-        (ошибки ключа — например, 429 — ведут к следующему ключу, ошибки модели —
-        к следующей модели); если исчерпано всё, применяется fallback либо
-        поднимается `RuntimeError`.
-
-        Неизвестные ошибки (не лимит, не ошибка модели) не привязаны ни к ключу,
-        ни к модели: после первой пробуется следующий ключ, после второй на той же модели — следующая модель.
+        Для OpenRouter используется отдельная политика `scripts/openrouter_runtime.py`:
+        `401` и подтверждённая ошибка конкретного ключа переключают ключ;
+        upstream `429` и недоступная модель переключают модель, сохраняя ключ;
+        платформенный лимит и лимит аккаунта останавливают перебор с паузой.
+        Для остальных OpenAI-совместимых провайдеров сохраняется прежний механизм
+        перебора моделей и ключей. Если все попытки неудачны, применяется fallback
+        либо поднимается `RuntimeError` в зависимости от `required`.
 
         Args:
             ambiguous_nodes: Узлы, которые не классифицировали правила:
@@ -1351,9 +1400,12 @@ class SemanticResolver:
                 logger.warning(f"⚠️ {message} Используем deterministic fallback.")
                 return {nid: cls.make_fallback(nid) for nid in ambiguous_nodes}
 
-            models_to_try = llm_cfg.get("models") or [llm_cfg.get("model", "default")]
-            models_to_try = [str(model).strip() for model in models_to_try if str(model).strip()]
-            if not models_to_try:
+            if is_openrouter_config(llm_cfg):
+                models_to_try = []  # OpenRouter candidates are discovered from GET /models.
+            else:
+                models_to_try = llm_cfg.get("models") or [llm_cfg.get("model", "default")]
+                models_to_try = [str(model).strip() for model in models_to_try if str(model).strip()]
+            if not models_to_try and not is_openrouter_config(llm_cfg):
                 message = f"LLM provider '{provider_label}': список моделей пуст."
                 if llm_required:
                     logger.error(f"❌ {message} Но llm.required=true.")
@@ -1362,121 +1414,176 @@ class SemanticResolver:
                 logger.warning(f"⚠️ {message} Используем deterministic fallback.")
                 return {nid: cls.make_fallback(nid) for nid in ambiguous_nodes}
 
-            logger.info(
-                f"🧠 [{provider_label.upper()}] Доступно {len(keys)} API-ключей и {len(models_to_try)} моделей-кандидатов ({models_to_try}). required={llm_required}")
+            if is_openrouter_config(llm_cfg):
+                logger.info(
+                    "🧠 [OPENROUTER] Доступно API-ключей: %d; кандидаты будут взяты из актуального /models. required=%s",
+                    len(keys), llm_required,
+                )
+                async def call_openrouter(model_name: str, api_key: str):
+                    current_cfg = {**llm_cfg, "model": model_name}
+                    client = LLMFactory.create(current_cfg, api_key=api_key, pipeline_settings=PIPELINE_SETTINGS)
+                    return await client.ainvoke(prompt)
 
-            for model_idx, model_name in enumerate(models_to_try, 1):
-                logger.info(f"--- Пробуем модель [{model_idx}/{len(models_to_try)}]: '{model_name}' ---")
-                llm_cfg_current = {**llm_cfg, "model": model_name}
-                model_failed_completely = False
-                unknown_error_count = 0
-                for attempt, key in enumerate(keys, 1):
-                    masked_key = mask_secret(key, prefix=9, suffix=4)
-                    logger.info(
-                        f"  [{attempt}/{len(keys)}] Запрос ({provider_label}, модель: {model_name}, ключ: {masked_key})...")
-                    t0 = time.perf_counter()
-                    try:
-                        llm = LLMFactory.create(llm_cfg_current, api_key=key, pipeline_settings=PIPELINE_SETTINGS)
-                        raw_response = await llm.ainvoke(prompt)
-
-                        # Провайдеры (например, OpenRouter) могут молча подменить модель.
-                        # Фактическая модель лежит в разных полях ответа в зависимости от
-                        # провайдера, поэтому проверяем несколько мест. Только для лога.
-                        if hasattr(raw_response, "model_dump"):
-                            resp_dict = raw_response.model_dump()
-
-                        elif hasattr(raw_response, "dict"):
-                            resp_dict = raw_response.dict()
-
-                        else:
-                            resp_dict = {}
-
-                        actual_model = (
-                                resp_dict.get("model")
-                                or resp_dict.get("response_metadata", {}).get("model")
-                                or resp_dict.get("additional_kwargs", {}).get("model")
-                                or resp_dict.get("additional_kwargs", {}).get("model_name")
-                                or resp_dict.get("response_metadata", {}).get("model_name")
-                                or resp_dict.get("response_metadata", {}).get("model_id")
-                                or "unknown"
+                def parse_openrouter_response(raw_response):
+                    content = str(getattr(raw_response, "content", "") or "")
+                    parsed = clean_and_parse_json(content)
+                    results: dict[str, ResolutionResult] = {}
+                    for decision in parsed.decisions:
+                        if decision.id not in ambiguous_nodes:
+                            logger.warning(
+                                "⚠️ LLM вернула неизвестный node_id '%s'. Решение игнорируется.", decision.id
+                            )
+                            continue
+                        results[decision.id] = ResolutionResult(
+                            node_id=decision.id,
+                            semantic_role=decision.semantic_role,
+                            html_tag=decision.html_tag,
+                            source="llm",
+                            confidence=decision.confidence,
                         )
-                        logger.info(f"  → Фактическая модель: {actual_model}")
+                    for nid in ambiguous_nodes:
+                        if nid not in results:
+                            logger.warning(
+                                "⚠️ LLM не вернула решение для node '%s'. Используем fallback для этой ноды.", nid
+                            )
+                            results[nid] = cls.make_fallback(nid)
+                    return results
 
-                        content_str = str(raw_response.content or "")
-                        res = clean_and_parse_json(content_str)
-                        duration = time.perf_counter() - t0
+                try:
+                    model_used, results = await invoke_openrouter(
+                        llm_cfg,
+                        keys,
+                        task="text",
+                        workload="semantic classification",
+                        call=call_openrouter,
+                        parse=parse_openrouter_response,
+                    )
+                    logger.info("✓ Semantic LLM: ответ получен от %s", model_used)
+                    return results
+                except OpenRouterFailure as exc:
+                    message = f"OpenRouter semantic LLM недоступен: {exc}"
+                    if llm_required:
+                        logger.error("❌ %s; llm.required=true", message)
+                        raise RuntimeError(message) from exc
+                    logger.warning("⚠️ %s Используем deterministic fallback.", message)
+                    return {nid: cls.make_fallback(nid) for nid in ambiguous_nodes}
+
+            else:
+                logger.info(
+                    f"🧠 [{provider_label.upper()}] Доступно {len(keys)} API-ключей и {len(models_to_try)} моделей-кандидатов ({models_to_try}). required={llm_required}"
+                )
+                for model_idx, model_name in enumerate(models_to_try, 1):
+                    logger.info(f"--- Пробуем модель [{model_idx}/{len(models_to_try)}]: '{model_name}' ---")
+                    llm_cfg_current = {**llm_cfg, "model": model_name}
+                    model_failed_completely = False
+                    unknown_error_count = 0
+                    for attempt, key in enumerate(keys, 1):
+                        masked_key = mask_secret(key, prefix=9, suffix=4)
                         logger.info(
-                            f"  ✓ Ответ получен за {duration:.2f}с (модель {model_name}, ключ {masked_key}). Получено {len(res.decisions)} решений.")
+                            f"  [{attempt}/{len(keys)}] Запрос ({provider_label}, модель: {model_name}, ключ: {masked_key})...")
+                        t0 = time.perf_counter()
+                        try:
+                            llm = LLMFactory.create(llm_cfg_current, api_key=key, pipeline_settings=PIPELINE_SETTINGS)
+                            raw_response = await llm.ainvoke(prompt)
 
-                        results: dict[str, ResolutionResult] = {}
-                        for decision in res.decisions:
-                            # Модель могла выдумать или перепутать node_id — такие решения отбрасываются.
-                            if decision.id not in ambiguous_nodes:
+                            # Провайдеры (например, OpenRouter) могут молча подменить модель.
+                            # Фактическая модель лежит в разных полях ответа в зависимости от
+                            # провайдера, поэтому проверяем несколько мест. Только для лога.
+                            if hasattr(raw_response, "model_dump"):
+                                resp_dict = raw_response.model_dump()
+
+                            elif hasattr(raw_response, "dict"):
+                                resp_dict = raw_response.dict()
+
+                            else:
+                                resp_dict = {}
+
+                            actual_model = (
+                                    resp_dict.get("model")
+                                    or resp_dict.get("response_metadata", {}).get("model")
+                                    or resp_dict.get("additional_kwargs", {}).get("model")
+                                    or resp_dict.get("additional_kwargs", {}).get("model_name")
+                                    or resp_dict.get("response_metadata", {}).get("model_name")
+                                    or resp_dict.get("response_metadata", {}).get("model_id")
+                                    or "unknown"
+                            )
+                            logger.info(f"  → Фактическая модель: {actual_model}")
+
+                            content_str = str(raw_response.content or "")
+                            res = clean_and_parse_json(content_str)
+                            duration = time.perf_counter() - t0
+                            logger.info(
+                                f"  ✓ Ответ получен за {duration:.2f}с (модель {model_name}, ключ {masked_key}). Получено {len(res.decisions)} решений.")
+
+                            results: dict[str, ResolutionResult] = {}
+                            for decision in res.decisions:
+                                # Модель могла выдумать или перепутать node_id — такие решения отбрасываются.
+                                if decision.id not in ambiguous_nodes:
+                                    logger.warning(
+                                        f"  ⚠️ LLM вернула неизвестный node_id '{decision.id}'. Решение игнорируется.")
+                                    continue
+
+                                results[decision.id] = ResolutionResult(node_id=decision.id,
+                                                                        semantic_role=decision.semantic_role,
+                                                                        html_tag=decision.html_tag, source="llm",
+                                                                        confidence=decision.confidence)
+
+                            # Модель могла ответить не по всем узлам: fallback подставляется
+                            # точечно, а её реальные решения по остальным узлам сохраняются.
+                            for nid in ambiguous_nodes:
+                                if nid not in results:
+                                    logger.warning(
+                                        f"  ⚠️ LLM не вернула решение для node '{nid}'. Используем fallback для этой ноды.")
+                                    results[nid] = cls.make_fallback(nid)
+
+                            return results
+
+                        except Exception as attempt_err:
+                            err_str = str(attempt_err)
+                            duration = time.perf_counter() - t0
+                            logger.warning(
+                                f"  ⚠️ Ошибка на модели '{model_name}' / ключе {masked_key} за {duration:.2f}с: {err_str}")
+
+                            # Тип ошибки определяет, что менять: ключ (лимит) или модель
+                            # (недоступна, обрезала ответ, вернула невалидный JSON).
+                            if cls._is_rate_limit_error(err_str):
                                 logger.warning(
-                                    f"  ⚠️ LLM вернула неизвестный node_id '{decision.id}'. Решение игнорируется.")
+                                    f"     -> 🛑 [429 RATE LIMIT] Лимит ключа {masked_key}. Пробуем следующий ключ...")
                                 continue
 
-                            results[decision.id] = ResolutionResult(node_id=decision.id,
-                                                                    semantic_role=decision.semantic_role,
-                                                                    html_tag=decision.html_tag, source="llm",
-                                                                    confidence=decision.confidence)
-
-                        # Модель могла ответить не по всем узлам: fallback подставляется
-                        # точечно, а её реальные решения по остальным узлам сохраняются.
-                        for nid in ambiguous_nodes:
-                            if nid not in results:
+                            elif cls._is_model_error(err_str):
                                 logger.warning(
-                                    f"  ⚠️ LLM не вернула решение для node '{nid}'. Используем fallback для этой ноды.")
-                                results[nid] = cls.make_fallback(nid)
-
-                        return results
-
-                    except Exception as attempt_err:
-                        err_str = str(attempt_err)
-                        duration = time.perf_counter() - t0
-                        logger.warning(
-                            f"  ⚠️ Ошибка на модели '{model_name}' / ключе {masked_key} за {duration:.2f}с: {err_str}")
-
-                        # Тип ошибки определяет, что менять: ключ (лимит) или модель
-                        # (недоступна, обрезала ответ, вернула невалидный JSON).
-                        if cls._is_rate_limit_error(err_str):
-                            logger.warning(
-                                f"     -> 🛑 [429 RATE LIMIT] Лимит ключа {masked_key}. Пробуем следующий ключ...")
-                            continue
-
-                        elif cls._is_model_error(err_str):
-                            logger.warning(
-                                f"     -> ❌ [MODEL ERROR] Модель '{model_name}' недоступна. Переходим к следующей модели...")
-                            model_failed_completely = True
-                            break
-
-                        elif cls._is_length_limit_error(err_str):
-                            logger.warning(
-                                f"     -> 📏 [LENGTH LIMIT] Модель '{model_name}' не смогла вернуть полный ответ. Переходим к следующей модели...")
-                            model_failed_completely = True
-                            break
-
-                        elif cls._is_parse_or_validation_error(err_str):
-                            logger.warning(
-                                f"     -> 📄 [JSON PARSE ERROR] Модель '{model_name}' вернула невалидный ответ. Переходим к следующей модели...")
-                            model_failed_completely = True
-                            break
-
-                        else:
-                            unknown_error_count += 1
-                            logger.warning(
-                                f"     -> ❓ [НЕИЗВЕСТНАЯ ОШИБКА, #{unknown_error_count}] Пробуем следующий ключ...")
-                            if unknown_error_count >= 2:
-                                logger.warning(
-                                    f"     -> Слишком много неизвестных ошибок на модели '{model_name}'. Переходим к следующей.")
+                                    f"     -> ❌ [MODEL ERROR] Модель '{model_name}' недоступна. Переходим к следующей модели...")
                                 model_failed_completely = True
                                 break
-                            continue
 
-                # Цикл по ключам закончился без break: ни один ключ не дал ответа, но модель не признана негодной
-                # (лимиты ключей или единичные неизвестные ошибки).
-                if not model_failed_completely:
-                    logger.error(f"❌ Модель '{model_name}': все {len(keys)} ключей исчерпали лимиты.")
+                            elif cls._is_length_limit_error(err_str):
+                                logger.warning(
+                                    f"     -> 📏 [LENGTH LIMIT] Модель '{model_name}' не смогла вернуть полный ответ. Переходим к следующей модели...")
+                                model_failed_completely = True
+                                break
+
+                            elif cls._is_parse_or_validation_error(err_str):
+                                logger.warning(
+                                    f"     -> 📄 [JSON PARSE ERROR] Модель '{model_name}' вернула невалидный ответ. Переходим к следующей модели...")
+                                model_failed_completely = True
+                                break
+
+                            else:
+                                unknown_error_count += 1
+                                logger.warning(
+                                    f"     -> ❓ [НЕИЗВЕСТНАЯ ОШИБКА, #{unknown_error_count}] Пробуем следующий ключ...")
+                                if unknown_error_count >= 2:
+                                    logger.warning(
+                                        f"     -> Слишком много неизвестных ошибок на модели '{model_name}'. Переходим к следующей.")
+                                    model_failed_completely = True
+                                    break
+                                continue
+
+                    # Цикл по ключам закончился без break: ни один ключ не дал ответа, но модель не признана негодной
+                    # (лимиты ключей или единичные неизвестные ошибки).
+                    if not model_failed_completely:
+                        logger.error(f"❌ Модель '{model_name}': все {len(keys)} ключей исчерпали лимиты.")
 
             message = f"Все {len(models_to_try)} моделей и {len(keys)} API-ключей исчерпаны/недоступны."
             if llm_required:
@@ -4477,21 +4584,32 @@ async def main():
     logger.info(f"Загрузка манифеста: {manifest_path.name}...")
     manifest = ConfigLoader.load(manifest_path)
 
-    # Список бесплатных моделей провайдера — только справочный вывод в лог: модели для
-    # классификации берутся из манифеста, а не отсюда.
+    # Для OpenRouter каталог теперь является ИСТОЧНИКОМ моделей, а не только
+    # справочным логом. Статические models в JSON — лишь приоритетные pins:
+    # они используются, только если модель всё ещё подтверждена как бесплатная.
     llm_cfg = manifest.get("llm", {})
-    if llm_cfg:
+    if llm_cfg and is_openrouter_config(llm_cfg):
         keys = LLMFactory.get_keys(llm_cfg)
         if keys:
-            base_url = llm_cfg.get("base_url", "")
-            free_models = get_free_models(base_url, keys[0])
-            if free_models:
-                logger.info(f"📋 Доступно бесплатных моделей: {len(free_models)}")
-                for model_id in free_models[:20]:
-                    logger.info(f"  → {model_id}")
+            try:
+                text_models = list_openrouter_models(llm_cfg, keys, task="text")
+                logger.info("📋 Бесплатные текстовые модели-кандидаты: %d", len(text_models))
+                for model_id in text_models[:20]:
+                    logger.info("  → %s", model_id)
+            except OpenRouterFailure as exc:
+                logger.warning("📋 Не удалось получить текстовый каталог OpenRouter: %s", exc)
 
-            else:
-                logger.info("📋 Не удалось получить список бесплатных моделей (или их нет)")
+            visual_cfg = PIPELINE_SETTINGS.get("visual_qa_ai", {})
+            if visual_cfg.get("enabled", False) and is_openrouter_config(visual_cfg):
+                visual_keys = LLMFactory.get_keys(visual_cfg)
+                if visual_keys:
+                    try:
+                        vision_models = list_openrouter_models(visual_cfg, visual_keys, task="vision")
+                        logger.info("📋 Бесплатные vision-модели-кандидаты: %d", len(vision_models))
+                        for model_id in vision_models[:20]:
+                            logger.info("  → %s", model_id)
+                    except OpenRouterFailure as exc:
+                        logger.warning("📋 Не удалось получить vision-каталог OpenRouter: %s", exc)
 
     llm_concurrency = int(manifest.get("llm", {}).get("concurrency", 1))
     llm_concurrency = max(llm_concurrency, 1)

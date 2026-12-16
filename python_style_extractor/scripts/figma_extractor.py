@@ -35,6 +35,7 @@ import hashlib
 import json
 import logging
 import math
+import sys
 import time
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -177,6 +178,27 @@ TEXT_ALIGN_MAP: dict[str, str] = {
 }
 
 
+class FigmaAuthError(PermissionError):
+    """Figma отклонил ВСЕ токены (401/403): повторять запросы бессмысленно.
+
+    Наследует PermissionError, поэтому существующие `except PermissionError` продолжают работать.
+    """
+
+
+class FigmaRequestError(RuntimeError):
+    """Постоянная ошибка запроса (например, 404): повтор не поможет."""
+
+
+def _figma_error_detail(resp: Any) -> str:
+    """Короткая причина из тела ответа Figma (`err`/`message`) для лога; без токенов."""
+    try:
+        body = resp.json()
+    except ValueError:
+        return ""
+    text = body.get("err") or body.get("message") if isinstance(body, dict) else None
+    return f": {str(text)[:120]}" if text else ""
+
+
 class FigmaClient:
     """Клиент Figma REST API с ротацией токенов, кэшем ответов и повторами.
 
@@ -218,6 +240,11 @@ class FigmaClient:
             except (json.JSONDecodeError, OSError):
                 saved = {}
         self.token_cooldowns: dict[str, float] = {t: saved.get(t, 0.0) for t in self.raw_tokens}
+        # Токены, которые Figma отклонил (401/403) в ЭТОМ запуске: token -> HTTP-статус.
+        # Не сохраняется на диск: после исправления токена достаточно перезапустить программу.
+        self._rejected: dict[str, int] = {}
+        # Файлы кэша, взятые вместо свежих данных Figma (сеть отказала). Нужно, чтобы --force не врал об успехе.
+        self.cache_fallbacks: list[str] = []
 
         figma_cfg = config.get("figma", {})
         self.base_url: str = figma_cfg.get("api_base_url", "https://api.figma.com/v1")
@@ -234,12 +261,23 @@ class FigmaClient:
             ожидания в секундах)`. Это не тот токен, который освободится
             первым: после ожидания `request` выбирает токен заново.
         """
+        alive = [t for t in self.raw_tokens if t not in self._rejected]
+        if not alive:
+            raise self._all_rejected_error()
         now = time.time()
-        for t in self.raw_tokens:
+        for t in alive:
             if self.token_cooldowns[t] <= now:
                 return t, 0.0
-        min_wait = min(self.token_cooldowns.values()) - now
-        return self.raw_tokens[0], max(0.0, min_wait)
+        min_wait = min(self.token_cooldowns[t] for t in alive) - now
+        return alive[0], max(0.0, min_wait)
+
+    def _all_rejected_error(self) -> FigmaAuthError:
+        codes = ", ".join(str(c) for c in sorted(set(self._rejected.values())))
+        return FigmaAuthError(
+            f"Figma API отклонил все токены ({len(self._rejected)} шт., HTTP {codes}). Повторы не помогут. "
+            "Проверьте FIGMA_TOKENS в .env: токен не просрочен и создан с доступом на чтение файлов "
+            "(File content: read), а у его владельца есть доступ к этому Figma-файлу."
+        )
 
     def request(self, endpoint: str) -> dict[str, Any]:
         """Выполняет GET-запрос к Figma API с ротацией токенов и повторами.
@@ -249,8 +287,10 @@ class FigmaClient:
         `default_retry_after_seconds`, значение сохраняется на диск) и берётся
         следующий. Если все токены в кулдауне дольше
         `max_cooldown_wait_seconds`, вызывается `PermissionError`, иначе клиент
-        ждёт. Таймаут, сетевая ошибка и ответы с другими кодами ошибок ведут к
-        повтору с паузой `backoff_factor ** (attempt % max_retries)` секунд.
+        ждёт. Ответ 401/403 исключает токен до конца запуска (без паузы, берётся
+        следующий); когда отклонены все, бросается `FigmaAuthError`. Прочие 4xx
+        (кроме 408/429) — `FigmaRequestError` без повторов. Таймаут, сетевая ошибка
+        и 5xx ведут к повтору с паузой `backoff_factor ** (attempt % max_retries)` секунд.
 
         Args:
             endpoint: Путь относительно `api_base_url` либо полный URL (`http...`).
@@ -286,6 +326,16 @@ class FigmaClient:
                 logger.debug(f"API запрос -> {url} (токен: {masked})")
                 resp = requests.get(url, headers={"X-Figma-Token": token}, timeout=self.timeout)
 
+                if resp.status_code in (401, 403):
+                    # Ошибка токена/прав, а не сети: пауза и повтор с тем же токеном бесполезны.
+                    self._rejected[token] = resp.status_code
+                    left = self.tokens_count - len(self._rejected)
+                    logger.warning(
+                        f"🔑 Токен {masked} отклонён Figma (HTTP {resp.status_code}{_figma_error_detail(resp)}). "
+                        f"Остаётся токенов: {left} из {self.tokens_count}."
+                    )
+                    continue
+
                 if resp.status_code == 429:
                     default_retry = self.pipeline_settings.get("default_retry_after_seconds", 10)
                     retry_after = int(resp.headers.get("Retry-After", default_retry))
@@ -296,6 +346,12 @@ class FigmaClient:
                         "Мгновенно переключаемся на следующий ключ без сна!"
                     )
                     continue
+
+                if 400 <= resp.status_code < 500 and resp.status_code not in (408, 429):
+                    raise FigmaRequestError(
+                        f"Figma API: HTTP {resp.status_code}{_figma_error_detail(resp)} для {url}. "
+                        "Повтор не поможет: проверьте ключ файла и node_id."
+                    )
 
                 resp.raise_for_status()
                 return resp.json()
@@ -309,6 +365,8 @@ class FigmaClient:
                 logger.warning(f"⚠️ Сетевая ошибка ({req_err}). Повтор через {wait_time}с...")
                 time.sleep(wait_time)
 
+        if len(self._rejected) >= self.tokens_count:
+            raise self._all_rejected_error()
         raise RuntimeError(f"Не удалось выполнить запрос: {url}")
 
     @staticmethod
@@ -409,6 +467,7 @@ class FigmaClient:
                     f"❌ Ошибка сетевого запроса ({net_err}). "
                     f"Используем ранее сохраненный кэш {latest_cache.name} как fallback..."
                 )
+                self.cache_fallbacks.append(latest_cache.name)
                 return json.loads(latest_cache.read_text(encoding="utf-8"))
             raise net_err
 
@@ -1565,6 +1624,11 @@ class SectionBuilder:
         self.max_icon_dim = max_icon_dim
         self.asset_manifest = load_asset_manifest()
 
+    def _is_asset_cached(self, node_id: str, file_key: str) -> bool:
+        """Ассет уже скачан и лежит на диске: ссылку на него у Figma запрашивать не нужно."""
+        cached_rel_path = self.asset_manifest.get(_manifest_key(file_key=file_key, node_id=node_id))
+        return bool(cached_rel_path) and (PROJECT_ROOT / cached_rel_path).exists()
+
     def _process_asset(self, node_id: str, url: str | None, asset_type: str, node_index: dict[str, IRNode],
                        timeout: float, assets_dir: Path, file_key: str) -> Asset | None:
         """Скачивает (или берёт из кэша) один ассет и записывает путь в узел.
@@ -1726,9 +1790,15 @@ class SectionBuilder:
 
         # 1. Скачивание и дедупликация SVG ассетов
         if svg_ids:
-            logger.info(f"Скачивание {len(svg_ids)} SVG ассетов...")
-            svg_res = self.client.export_images(source_ref.resource_id, svg_ids, scale=1, fmt="svg")
-            svg_urls = svg_res.get("images", {})
+            # Запрос к Figma API нужен только за теми ассетами, которых ещё нет на диске.
+            # Раньше он шёл всегда: при недоступном API кэшированные ассеты ждали минуты впустую.
+            missing_svg = [a_id for a_id in svg_ids if not self._is_asset_cached(a_id, source_ref.resource_id)]
+            logger.info(f"SVG ассетов: {len(svg_ids)}, из них нужно скачать: {len(missing_svg)}")
+            svg_urls = (
+                self.client.export_images(source_ref.resource_id, missing_svg, scale=1, fmt="svg").get("images", {})
+                if missing_svg
+                else {}
+            )
 
             for a_id in svg_ids:
                 url = svg_urls.get(a_id)
@@ -1747,9 +1817,23 @@ class SectionBuilder:
         # 2. Скачивание и дедупликация PNG ассетов + Запрос референса секции
         all_png_ids = list(set(png_ids + ([source_ref.node_id] if source_ref.node_id else [])))
         if all_png_ids:
-            logger.info(f"Скачивание {len(png_ids)} PNG ассетов + референс секции...")
-            png_res = self.client.export_images(source_ref.resource_id, all_png_ids, scale=self.export_scale, fmt="png")
-            png_urls = png_res.get("images", {})
+            ids_to_export = [
+                a_id for a_id in dict.fromkeys(png_ids) if not self._is_asset_cached(a_id, source_ref.resource_id)
+            ]
+            if source_ref.node_id:
+                ref_probe = f"ref_{hashlib.md5(normalize_figma_id(source_ref.node_id).encode()).hexdigest()[:8]}.png"
+                if not (_assets_dir / ref_probe).exists():
+                    ids_to_export.append(source_ref.node_id)
+            logger.info(
+                f"PNG ассетов: {len(set(png_ids))}, референс секции; нужно скачать: {len(ids_to_export)}"
+            )
+            png_urls = (
+                self.client.export_images(
+                    source_ref.resource_id, ids_to_export, scale=self.export_scale, fmt="png"
+                ).get("images", {})
+                if ids_to_export
+                else {}
+            )
 
             # Обработка PNG иконок/изображений
             for a_id in set(png_ids):
@@ -1830,7 +1914,27 @@ class SectionBuilder:
 
 
 # --- 5. PIPELINE EXECUTION ---
-def run_extraction(manifest_path: Path, force: bool = False) -> None:
+EXIT_DEGRADED = 2  # --force завершился, но данные Figma НЕ обновлены (взят кэш)
+
+
+def summarize_refresh(force: bool, cache_fallbacks: list[str]) -> tuple[str | None, int]:
+    """
+    Итог обновления данных: (предупреждение или None, код выхода).
+
+    Без --force кэш — штатный источник, итог «успешно». С --force пользователь потребовал свежие данные:
+    если их получить не удалось, итог — предупреждение и код 2, а не баннер «успешно завершена».
+    """
+    if not cache_fallbacks:
+        return None, 0
+    unique = list(dict.fromkeys(cache_fallbacks))
+    text = (
+        f"Данные Figma НЕ обновлены: для {len(cache_fallbacks)} запрос(ов) использован кэш ({', '.join(unique)}). "
+        "IR и spec пересобраны из СТАРЫХ данных. Проверьте FIGMA_TOKENS (токены Figma ограниченно живут)."
+    )
+    return text, (EXIT_DEGRADED if force else 0)
+
+
+def run_extraction(manifest_path: Path, force: bool = False) -> int:
     """Извлекает дизайн-систему и секции из Figma и сохраняет spec-файл.
 
     Этапы:
@@ -1951,14 +2055,22 @@ def run_extraction(manifest_path: Path, force: bool = False) -> None:
     out_path.write_text(json.dumps(landing_data, indent=2, ensure_ascii=False), encoding="utf-8")
 
     total_time = time.perf_counter() - t_start
+    warning, exit_code = summarize_refresh(force, client.cache_fallbacks)
     logger.info("=" * 60)
-    logger.info(f"✨ ЭКСТРАКЦИЯ УСПЕШНО ЗАВЕРШЕНА ЗА {total_time:.2f} сек!")
+    if warning and force:
+        logger.warning(f"⚠️ ЭКСТРАКЦИЯ ЗАВЕРШЕНА ИЗ КЭША за {total_time:.2f} сек. {warning}")
+    else:
+        logger.info(f"✨ ЭКСТРАКЦИЯ УСПЕШНО ЗАВЕРШЕНА ЗА {total_time:.2f} сек!")
+        if warning:
+            logger.info(f"ℹ️ {warning}")
     logger.info("=" * 60)
+    return exit_code
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default="configs/landing_manifest.json", help="Путь к манифесту")
-    parser.add_argument("--force", action="store_true", help="Принудительно обновить кэш Figma")
+    parser.add_argument("--force", action="store_true",
+                        help="Принудительно обновить кэш Figma (код выхода 2, если обновить не удалось)")
     args = parser.parse_args()
-    run_extraction(PROJECT_ROOT / args.config, force=args.force)
+    sys.exit(run_extraction(PROJECT_ROOT / args.config, force=args.force))

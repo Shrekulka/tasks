@@ -62,14 +62,18 @@
     "provider": "openrouter",
     "base_url": "https://openrouter.ai/api/v1",
     "api_key_env": "OPENROUTER_API_KEYS",
-    "models": [
-      "nex-agi/nex-n2.5-pro:free",
-      "google/gemma-4-31b-it:free",
-      "cohere/north-mini-code:free"
-    ],
+    "models": [],
     "temperature": 0.0,
     "supports_json_mode": false,
-    "timeout_seconds": 60
+    "timeout_seconds": 60,
+    "min_context_length": 8000,
+    "max_models_tried": 10,
+    "catalog_ttl_seconds": 3600,
+    "quota_cache_seconds": 30,
+    "upstream_quarantine_seconds": 60,
+    "max_upstream_limited_models": 2,
+    "rate_pause_seconds": 60,
+    "account_pause_seconds": 3600
   },
   "qa": {
     "diff_threshold": 0.18,

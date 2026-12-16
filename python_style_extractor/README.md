@@ -423,161 +423,56 @@ flowchart TB
 
 # 8. AI-модели и режим работы без платного API
 
-```text
-CURRENT ARCHITECTURE
-    AI backend заменяем: core pipeline не зависит от конкретной модели
+Проект использует OpenRouter как OpenAI-совместимый шлюз. Имена бесплатных моделей **не фиксируются как постоянный список**: при запуске и при обращении к LLM приложение получает `GET /models`, фильтрует актуальный каталог и выбирает кандидатов под конкретную задачу.
 
-VERIFIED RUN — semantic fallback
-    nex-agi/nex-n2.5-pro:free
+Ключи задаются в `.env` через переменную, указанную в `api_key_env` конфигурации (по умолчанию `OPENROUTER_API_KEYS`):
 
-VERIFIED RUN — visual QA
-    inclusionai/ling-3.0-flash-vl:free
+```dotenv
+OPENROUTER_API_KEYS=sk-or-v1-KEY_1,sk-or-v1-KEY_2
 ```
 
-Основной verified pipeline запускался с бесплатными OpenRouter endpoints; платный endpoint не потребовался в проверенном прогоне. Список из 19 доступных бесплатных моделей и конкретное имя модели, использованной для semantic fallback (`nex-agi/nex-n2.5-pro:free`), зафиксированы в одном конкретном прогоне — это внешний, изменяемый inventory OpenRouter, а не архитектурная гарантия того, какая именно модель будет доступна в будущем.
+Список моделей в `models` можно оставить пустым (`[]`): актуальные кандидаты будут обнаружены автоматически. Устаревшие модели не нужно поддерживать вручную в манифесте.
 
-### Важное архитектурное правило
+Для semantic classification подходят только модели, у которых одновременно подтверждены:
 
-```text
-┌─────────────────────┐
-│ AI MODEL            │
-│ конкретный backend  │
-└──────────┬──────────┘
-           │
-           ▼
-┌─────────────────────┐
-│ AI INTERFACE        │
-│ semantic / visual   │
-└──────────┬──────────┘
-           │
-           ▼
-┌─────────────────────┐
-│ CORE PIPELINE       │
-│ работает независимо │
-│ от конкретной модели│
-└─────────────────────┘
-```
+- идентификатор с суффиксом `:free`;
+- нулевая стоимость `prompt` и `completion` (и отсутствие ненулевых дополнительных тарифов);
+- текстовый ввод и текстовый вывод;
+- контекст не меньше `min_context_length`.
 
-Поэтому замена одной free-модели на другую не должна менять geometry engine, color engine или renderer.
+Для AI Visual QA применяется отдельный фильтр: бесплатная модель должна принимать **и текст, и изображения**, а выдавать текст. Поэтому список текстовых моделей нельзя использовать для отправки скриншотов.
 
-В verified run для Visual QA использовалась vision-language модель `inclusionai/ling-3.0-flash-vl:free`. В этой конфигурации structured-output mode был отключён (`supports_json_mode=false`), поэтому reviewer получал обычный текстовый ответ и сам разбирал JSON через `json.loads`.
+Поле `models` в `configs/landing_manifest.json` и `configs/pipeline_settings.json` теперь означает только *предпочтительные модели*. Они будут использованы первыми, но только если присутствуют в текущем каталоге и проходят тот же фильтр. Пустой список означает полностью динамический выбор.
+
+## Как приложение обрабатывает ошибки OpenRouter
+
+| Ответ / причина | Действие приложения |
+|---|---|
+| `401` | временно исключить этот API-ключ; попробовать следующий ключ для той же модели |
+| `402` с `limit_source=openrouter_key_limit` | исключить ключ; попробовать следующий |
+| `402` по кредитам / бюджету аккаунта | остановить перебор; другие ключи того же аккаунта не помогут |
+| `429` без платформенных rate-limit headers | считать upstream-лимитом пула конкретной модели; временно пропустить модель и перейти к следующей **с тем же ключом** |
+| `429` с `X-RateLimit-*` | платформенный лимит OpenRouter; остановить запросы и выдержать паузу |
+| `404` с признаком отсутствующей модели/endpoint | временно исключить модель |
+| неподдерживаемый параметр модели | перейти к другой модели |
+| невалидный JSON/ответ | перейти к другой модели, не тратя остальные ключи на тот же ответ |
+| временная сетевая/серверная ошибка | перейти к следующей модели, не перебирать ключи вслепую |
+
+Для OpenRouter отключены автоматические ретраи внутри `ChatOpenAI`: каждый HTTP-запрос и переход к следующей модели контролируются приложением. Квота `free_model_daily_requests` предварительно читается через `GET /key`, когда endpoint её возвращает. Эта бесплатная дневная квота и общий upstream-пул не умножаются на число API-ключей.
+
+Логика обработки ошибок вынесена в `scripts/openrouter_runtime.py` и общая для semantic LLM и AI Visual QA. Остальная часть pipeline (IR, геометрия, цвет, перенос стилей, renderer и QA) не зависит от конкретной модели.
 
 ### AI workloads
 
 | AI-задача | Тип модели | Обязательность | Результат | Участвует в `release_ready` |
 |---|---|:---:|---|:---:|
-| Semantic classification | текстовая LLM | ◻️ fallback | semantic role / component role | ❌ |
-| Final Visual QA | vision-language | ◻️ advisory | structured findings / confidence | ❌ по умолчанию |
+| Semantic classification | бесплатная текстовая LLM | ◻️ fallback | semantic role / component role | ❌ |
+| Final Visual QA | бесплатная vision-language модель | ◻️ advisory | structured findings / confidence | ❌ по умолчанию |
 | Geometry | deterministic code | — | координаты / размеры | — |
 | Color math | deterministic code | — | tokens / hue transforms | — |
 | Rendering | deterministic code | — | HTML/CSS/assets | — |
 
-> **Архитектурный принцип:** AI является заменяемым execution backend. Основная логика проекта не должна зависеть от конкретной модели, её имени или уровня качества.
-
----
-
-# 9. Конфигурация (`configs/`)
-
-Все основные правила вынесены в JSON-конфигурацию.
-
-## 9.1. Config Usage Map — кто читает какой конфиг
-
-Схема ниже построена не «по смыслу», а по факту `ConfigLoader.load(...)` в каждом модуле — стрелка означает «этот конфиг читается этим модулем», направление: config → потребитель:
-
-```mermaid
-flowchart LR
-    C1["landing_manifest.json"]
-    C2["defaults.json"]
-    C3["analysis_rules.json"]
-    C4["semantic_rules.json"]
-    C5["font_registry.json"]
-    C6["render_rules.json"]
-    C7["pipeline_settings.json"]
-
-    M1["figma_extractor.py"]
-    M2["component_heuristics.py"]
-    M3["generate_landing.py"]
-
-    C1 -->|"--config"| M3
-    C2 --> M1
-    C2 --> M3
-    C3 --> M1
-    C3 --> M2
-    C3 --> M3
-    C4 --> M2
-    C4 --> M3
-    C5 --> M3
-    C6 --> M3
-    C7 --> M1
-    C7 --> M3
-```
-
-> ⚠️ Важно не путать со схемой в п. 5.1/5.2: `landing_manifest.json` определяет **источники и секции**, но физически читается только оркестратором (`generate_landing.py`, флаг `--config`) — `figma_extractor.py` получает node/file id не из него напрямую, а через `landing_manifest_spec.json`, который сам генерируется на основе этого манифеста. `analysis_rules.json` читается сразу тремя модулями параллельно, `semantic_rules.json` — двумя (`component_heuristics.py` и `generate_landing.py`) — то есть это не последовательная передача «один-через-другой», а параллельное использование одних и тех же файлов разными модулями.
-
-> 📎 **`landing_manifest.json` ≠ `landing_manifest_spec.json`.** Это не два конфига одного уровня, а вход и выход одного и того же шага: `landing_manifest.json` — declarative input, который редактирует человек; `landing_manifest_spec.json` — generated нормализованный execution spec, который создаёт `figma_extractor.py` и на основании которого дальше работает `generate_landing.py` (см. физическую схему в 5.2).
-
-## 9.2. Полная таблица конфигурации
-
-| Config | Основное назначение | Примеры параметров |
-|---|---|---|
-| `landing_manifest.json` | orchestration sources/sections | file keys, node ids, modes, viewports, LLM/QA options |
-| `defaults.json` | target design system | palette, typography, radius, spacing |
-| `font_registry.json` | font replacement | `Aventa → Montserrat`, `PP Mori → Plus Jakarta Sans` |
-| `analysis_rules.json` | extraction/analysis | background detection, accent sampling, micro-decoration thresholds |
-| `semantic_rules.json` | semantic classification | regex, keywords, weights, penalties |
-| `render_rules.json` | rendering rules | role → token mapping, blend modes, component thresholds |
-| `pipeline_settings.json` | QA/runtime | thresholds, retries, cache retention, AI gate policy |
-
-### Главный принцип конфигурации
-
-```text
-✅ ПРАВИЛЬНО
-source role → target token → generic transformation
-
-❌ НЕПРАВИЛЬНО
-node 2196:13925 → конкретный RGB
-```
-
----
-
-
-# 10. Переменные окружения
-
-## 10.1. Среда выполнения и верифицированная матрица
-
-В предоставленном проектном прогоне зафиксирована следующая среда:
-
-| Компонент | Проверенное значение | Назначение |
-|---|---|---|
-| 🐍 Python | `3.14.6` | выполнение pipeline и tests |
-| 🧪 pytest | `9.1.1` | regression/unit tests |
-| 🌐 Browser | Chromium через Playwright | screenshots, runtime QA |
-| 💻 OS | macOS (`darwin`) | среда проверочного запуска |
-| 🔢 Regression suite | `32 passed` | базовый regression check |
-| 🖥️ Desktop viewport | `1440×900` | runtime QA |
-| 📟 Tablet viewport | `768×1024` | runtime QA |
-| 📱 Mobile viewport | `390×844` | runtime QA |
-
-> Patch-версия Python указана именно как значение **проверенного запуска**, а не выводится из имени `cpython-314`.
-
----
-
-
-Проект использует `.env` в корне.
-
-```bash
-FIGMA_TOKENS=figd_xxxxxxxxxxxxxxxx,figd_yyyyyyyyyyyyyyyy
-OPENROUTER_API_KEYS=sk-or-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-```
-
-| Переменная | Обязательна | Назначение |
-|---|:---:|---|
-| `FIGMA_TOKENS` | ✅ | доступ к Figma API; поддерживается несколько токенов через запятую |
-| `OPENROUTER_API_KEYS` | ◻️ | semantic LLM fallback и AI Visual QA |
-
-Если `OPENROUTER_API_KEYS` отсутствует и соответствующие AI-задачи не помечены как required, deterministic часть pipeline может продолжить работу.
-
-> 🔒 **Security hygiene.** `.env` содержит реальные секреты (`FIGMA_TOKENS`, `OPENROUTER_API_KEYS`) — не коммитить его в git, не вставлять реальные значения в README/issue/PR, добавить `.env` в `.gitignore`. Значения выше (`figd_xxxx...`, `sk-or-xxxx...`) — плейсхолдеры, а не рабочие токены.
+> **Важно:** состав каталога OpenRouter меняется. Конкретные model ID в старых логах — история конкретного запуска, а не гарантия будущей доступности.
 
 ---
 
@@ -1308,7 +1203,7 @@ Rendered output
 | плохой non-text score | geometry/background/grid | extraction diff + worst-subblock |
 | плохой text score | web-font differs from Figma | `font_registry.json`, text region metrics |
 | raster composite score хуже | Figma/Chromium compositing differs | raster mask / dedicated threshold |
-| LLM не отвечает | OpenRouter key / quota / model unavailable | `OPENROUTER_API_KEYS`, candidate models |
+| LLM не отвечает | OpenRouter key / shared upstream pool / account quota / unsupported model | `OPENROUTER_API_KEYS`; актуальные кандидаты берутся из `GET /models`; `429 upstream` переключает модель, не ключ |
 | AI visual JSON malformed | model returned text outside JSON | reviewer parser / model config |
 | `ai_visual_review.status == "not_reviewed"` | нет ключей, все модели исчерпаны, malformed JSON — единая деградация | это **не** fail и **не** «review выполнен успешно», а «review не выполнен вообще»; не путать с `status == "ok"` |
 | `release_ready=false` | один из deterministic gates failed | `qa_report.json` → соответствующий gate result |
