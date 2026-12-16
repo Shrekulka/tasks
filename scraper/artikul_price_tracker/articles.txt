@@ -1,0 +1,7 @@
+# One Foxtrot product URL per line (foxtrot.com.ua/<uk|ru>/shop/<name>.html), or just its <name> part.
+# Use links to ONE specific product. A model/category page (e.g. all iPhone variants) has no price of its own.
+# Foxtrot URLs contain a name, not the numeric "Код", so a bare code cannot be used here.
+# Lines starting with # are ignored.
+https://www.foxtrot.com.ua/uk/shop/televizoriy-lg-50nu900b6la.html
+https://www.foxtrot.com.ua/uk/shop/smartfoniy-i-mobilniye-telefoniy-apple-iphone-18-pro-256gb-black.html
+https://www.foxtrot.com.ua/uk/shop/merch-fokstrot-fokstrot-fx000017-brelok-suvenirnij-foksi.html
