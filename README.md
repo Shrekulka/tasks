@@ -12,7 +12,7 @@ This repository contains client work, paid test assignments, and personal tools.
 - [Telegram bots](#telegram-bots)
 - [Scraping and data](#scraping-and-data)
 - [Automation and RPA](#automation-and-rpa)
-- [Systems Programming](#systems-programming)
+- [DevOps and Systems](#devops-and-systems)
 
 ## Data Science & Analytics
 
@@ -27,7 +27,7 @@ This repository contains client work, paid test assignments, and personal tools.
 | [AI Radar](./airadar) | Django app on the freeserp.ai API: catalog with filters, dashboard, comparison of 2–3 sites, optional AI verdict. 90 offline tests. |
 | [Lisovi porady](./forest_advice_bot) | Telegram RAG bot on PostgreSQL + pgvector with free OpenRouter models. Unit and integration tests. |
 | [Figma Style Transfer](./python_style_extractor) | Extracts two Figma files, transfers palette, type and shadows, renders a responsive page, checks the result on three viewports. |
-| [date_assistant](./date_assistant) | Analyzes public Instagram profiles through several LLM providers (OpenAI, Claude, DeepSeek). |
+| [date_assistant](./date_assistant) | Instagram profile → interests → series recommendation → availability check on Watchmode; OpenRouter free models by default, Claude, OpenAI and DeepSeek optional; mock modes and offline tests. |
 
 ## Web backend
 
@@ -49,7 +49,7 @@ This repository contains client work, paid test assignments, and personal tools.
 | --- | --- |
 | [teremok_parser_task](./scraper/teremok_parser_task) | Paid test assignment: 200 latest listings in 5 categories, two selection strategies, two-level deduplication, validation gate before export. |
 | [braincomua_project](./braincomua_project) | One product catalog scraped three ways (Requests, Selenium, Playwright) and stored through Django models. |
-| [artikul_price_tracker](./scraper/artikul_price_tracker) | Selenium price tracker for Wildberries with Excel reports. |
+| [artikul_price_tracker](./scraper/artikul_price_tracker) | Selenium price tracker for Foxtrot and Rozetka (Wildberries optional): article numbers or URLs in, Excel report and CSV history out. |
 | [email_sorter_pro](./email_sorter_pro) | Sorts large e-mail lists by country of the domain; streaming design for files up to 200 GB. |
 
 ## Automation and RPA
@@ -59,8 +59,10 @@ This repository contains client work, paid test assignments, and personal tools.
 | [SamsungPriceAutomation](./rpa/SamsungPriceAutomation) | UiPath: scraping of three shops, price comparison, results in Excel, test protocol. |
 | [email_blast](./email_blast) | Sends personalized newsletters from CSV files and logs every delivery. |
 
-## Systems Programming
+## DevOps and Systems
 
-| Project | Description |
+| Area | Evidence |
 | --- | --- |
-| [fat32_disk_emulation](./fat32_disk_emulation) | Console emulator of a 20 MB FAT32 image with dir, cd, mkdir, create, cat and rename. |
+| Containers, dev and prod | [order-management-service](./order-management-service/docker-compose.yml), [task_manager](./task_manager/docker-compose.prod.yml), [forest_advice_bot](./forest_advice_bot/docker-compose.yml), [email_sorter_pro](./email_sorter_pro/Dockerfile) |
+| Application server | [Gunicorn config](./airadar/gunicorn.conf.py) |
+| Linux internals | [fat32_disk_emulation](./fat32_disk_emulation): console emulator of a 20 MB FAT32 image (dir, cd, mkdir, create, cat, rename) |

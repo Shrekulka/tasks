@@ -12,7 +12,7 @@
 - [Telegram-боти](#telegram-боти)
 - [Парсинг та дані](#парсинг-та-дані)
 - [Автоматизація та RPA](#автоматизація-та-rpa)
-- [Системне програмування](#системне-програмування)
+- [DevOps та системні завдання](#devops-та-системні-завдання)
 
 ## Data Science та аналітика
 
@@ -27,7 +27,7 @@
 | [AI Radar](./airadar) | Django-додаток на API freeserp.ai: каталог з фільтрами, дашборд, порівняння 2–3 сайтів, опціональний AI-вердикт. 90 офлайн-тестів. |
 | [Lisovi porady](./forest_advice_bot) | Telegram RAG-бот на PostgreSQL + pgvector з безкоштовними моделями OpenRouter. Юніт та інтеграційні тести. |
 | [Figma Style Transfer](./python_style_extractor) | Витягує два файли Figma, переносить палітру, типографіку та тіні, рендерить адаптивну сторінку, перевіряє результат на трьох в'юпортах. |
-| [date_assistant](./date_assistant) | Аналізує публічні профілі Instagram через кількох LLM-провайдерів (OpenAI, Claude, DeepSeek). |
+| [date_assistant](./date_assistant) | Профіль Instagram → інтереси → рекомендація серіалу → перевірка доступності у Watchmode; за замовчуванням безкоштовні моделі OpenRouter, опційно Claude, OpenAI та DeepSeek; mock-режими й офлайн-тести. |
 
 ## Веб-бекенд
 
@@ -49,7 +49,7 @@
 | --- | --- |
 | [teremok_parser_task](./scraper/teremok_parser_task) | Оплачуване тестове завдання: 200 останніх оголошень у 5 категоріях, дві стратегії відбору, дворівнева дедуплікація, валідація перед експортом. |
 | [braincomua_project](./braincomua_project) | Один каталог товарів, спарсений трьома способами (Requests, Selenium, Playwright) та збережений через моделі Django. |
-| [artikul_price_tracker](./scraper/artikul_price_tracker) | Selenium-трекер цін для Wildberries зі звітами в Excel. |
+| [artikul_price_tracker](./scraper/artikul_price_tracker) | Selenium-трекер цін для Foxtrot і Rozetka (Wildberries опційно): на вході артикули або посилання, на виході звіт Excel та історія в CSV. |
 | [email_sorter_pro](./email_sorter_pro) | Сортує великі списки email за країною домену; потоковий дизайн для файлів до 200 ГБ. |
 
 ## Автоматизація та RPA
@@ -59,8 +59,10 @@
 | [SamsungPriceAutomation](./rpa/SamsungPriceAutomation) | UiPath: парсинг трьох магазинів, порівняння цін, результати в Excel, протокол тестування. |
 | [email_blast](./email_blast) | Надсилає персоналізовані розсилки з CSV-файлів та логує кожну доставку. |
 
-## Системне програмування
+## DevOps та системні завдання
 
-| Проєкт | Опис |
+| Галузь | Підтвердження |
 | --- | --- |
-| [fat32_disk_emulation](./fat32_disk_emulation) | Консольний емулятор 20 МБ образу FAT32 з командами dir, cd, mkdir, create, cat та rename. |
+| Контейнери, dev і prod | [order-management-service](./order-management-service/docker-compose.yml), [task_manager](./task_manager/docker-compose.prod.yml), [forest_advice_bot](./forest_advice_bot/docker-compose.yml), [email_sorter_pro](./email_sorter_pro/Dockerfile) |
+| Сервер застосунків | [Конфігурація Gunicorn](./airadar/gunicorn.conf.py) |
+| Внутрішня будова Linux | [fat32_disk_emulation](./fat32_disk_emulation): консольний емулятор 20 МБ образу FAT32 (dir, cd, mkdir, create, cat, rename) |
