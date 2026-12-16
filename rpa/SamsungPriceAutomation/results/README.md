@@ -11,6 +11,6 @@
 
 * Файлы это снимок данных на дату запуска. Не редактируйте их вручную, иначе числа в README и результат `verification/expected.py` перестанут совпадать.
 * Excel-файлы бинарные: Git не показывает построчных различий. Новый прогон сохраняйте в новую папку `results/<дата>/`, а не поверх старой.
-* Проверка: `python verification/expected.py results/2026-11-26` из корня репозитория.
+* Проверка: `python verification/expected.py results/2026-11-26` из папки проекта (рядом с `SamsungPriceAutomation.uipx`).
 
 English: result snapshots of the real run (`2026-11-26`) and of the control test with four edited inputs (`test-A-D`). Do not edit them by hand; store a new run in a new dated folder.

@@ -1,277 +1,277 @@
-# Автоматизация сравнения цен на смартфоны Samsung в UiPath Studio
+# Samsung price comparison automation in UiPath Studio
 
 ![UiPath Studio](https://img.shields.io/badge/UiPath%20Studio-2026.0.204-FA4616)
 ![Expressions](https://img.shields.io/badge/expressions-VB.NET-512BD4)
 ![Platform](https://img.shields.io/badge/platform-macOS%20cross--platform-lightgrey)
 ![Verification](https://img.shields.io/badge/verification-Python%203.8%2B-3776AB)
 
-**Русский** · [English](README_EN.md)
+**English** · [Русский](README_RUS.md) · [Українська](README_UKR.md)
 
-Решение тестового задания на позицию Junior RPA Developer: один UiPath Solution из двух проектов. Первый проект собирает раздел «Смартфоны Samsung» с трёх интернет-магазинов, второй сравнивает собранные данные и выбирает минимальные цены.
+A solution for a Junior RPA Developer test assignment: one UiPath Solution made of two projects. The first project scrapes the "Samsung smartphones" section of three online shops, the second compares the collected data and picks the lowest prices.
 
-> **Результат.** `SamsungScraping` собирает 425 позиций (COMFY 169, Foxtrot 109, MOYO 147) в три Excel-файла. `SamsungComparison` находит модели, которые есть во всех трёх магазинах, выбирает минимальную цену среди товаров в наличии и делит результат на два файла: **104** строки в `Минимальная стоимость.xlsx` и **321** строка в `Остальные записи.xlsx` со статусом по каждой. Контроль: 104 + 321 = 425. Данные на **26 ноября 2026 года**.
+> **Result.** `SamsungScraping` collects 425 items (COMFY 169, Foxtrot 109, MOYO 147) into three Excel files. `SamsungComparison` finds the models that exist in all three shops, picks the lowest price among in-stock offers and splits the result into two files: **104** rows in `Минимальная стоимость.xlsx` (minimum prices) and **321** rows in `Остальные записи.xlsx` (other rows) with a status for each. Control: 104 + 321 = 425. Data snapshot: **26 November 2026**.
 >
-> **Что запускать.** Сначала `SamsungScraping/Main.xaml` (около 2–3 минут), затем `SamsungComparison/Main.xaml` (около 7 секунд). Подробности в разделе [14. Запуск проекта](#14-запуск-проекта).
+> **What to run.** First `SamsungScraping/Main.xaml` (about 2–3 minutes), then `SamsungComparison/Main.xaml` (about 7 seconds). Details in [14. Running the project](#14-running-the-project).
 
-## Коротко
+## At a glance
 
 | | |
 | --- | --- |
-| Платформа | UiPath Studio **2026.0.204** (STS, Preview), лицензия Community, macOS. Проект кросс-платформенный (тип Portable, .NET 10), выражения на VB.NET |
-| Состав | 1 Solution (`.uipx`), 2 проекта, **6 пользовательских XAML-файлов**: пять в `SamsungScraping` и один в `SamsungComparison` |
-| Связь процессов | через Excel-файлы: процесс 1 кладёт на диск три файла, процесс 2 их читает |
-| Время работы | сбор около 2 мин 20 с (в журналах 00:02:17 и 00:02:21), сравнение 5–7 с |
-| Проверка результата | две самопроверки внутри процесса 2, независимый пересчёт на Python, контрольный тест A–D с четырьмя правками входных данных |
-| Что проект не делает | не отправляет письма, не сопоставляет товары по сходству названий, не проверяет реальное наличие на Foxtrot (см. [раздел 15](#15-ограничения-и-возможные-улучшения)) |
+| Platform | UiPath Studio **2026.0.204** (STS, Preview), Community licence, macOS. The project is cross-platform (type Portable, .NET 10), expressions in VB.NET |
+| Contents | 1 Solution (`.uipx`), 2 projects, **6 custom XAML files**: five in `SamsungScraping` and one in `SamsungComparison` |
+| How the processes connect | through Excel files: process 1 writes three files to disk, process 2 reads them |
+| Run time | scraping about 2 min 20 s (00:02:17 and 00:02:21 in the logs), comparison 5–7 s |
+| Result verification | two self-checks inside process 2, an independent re-computation in Python, a control test A–D with four edits of the input data |
+| What the project does not do | it does not send e-mails, does not match products by title similarity, does not check real stock on Foxtrot (see [section 15](#15-limitations-and-possible-improvements)) |
 
-Если времени мало: посмотрите [скриншоты](#17-скриншоты), файлы в [`results/2026-11-26`](results/2026-11-26) и [протокол контрольного теста](docs/test_protocol.txt).
+Short on time? Look at the [screenshots](#17-screenshots), the files in [`results/2026-11-26`](results/2026-11-26) and the [control test protocol](docs/test_protocol.txt).
 
-## Оглавление
+## Table of contents
 
-1. [Задание и его выполнение](#1-задание-и-его-выполнение)
-2. [Что такое RPA и UiPath](#2-что-такое-rpa-и-uipath)
-3. [Архитектура решения](#3-архитектура-решения)
-4. [Процесс 1: SamsungScraping](#4-процесс-1-samsungscraping)
-5. [Проверка полноты и запись Excel](#5-проверка-полноты-и-запись-excel)
-6. [Структура данных (DataTable)](#6-структура-данных-datatable)
-7. [Процесс 2: SamsungComparison](#7-процесс-2-samsungcomparison)
-8. [Сопоставление моделей по коду производителя](#8-сопоставление-моделей-по-коду-производителя)
-9. [Алгоритм сравнения: три прохода](#9-алгоритм-сравнения-три-прохода)
-10. [Статусы и порядок проверок](#10-статусы-и-порядок-проверок)
-11. [Фактические результаты](#11-фактические-результаты)
-12. [Эволюция проекта: было и стало](#12-эволюция-проекта-было-и-стало)
-13. [Тестирование и проверка](#13-тестирование-и-проверка)
-14. [Запуск проекта](#14-запуск-проекта)
-15. [Ограничения и возможные улучшения](#15-ограничения-и-возможные-улучшения)
-16. [Вопросы и ответы по проекту](#16-вопросы-и-ответы-по-проекту)
-17. [Скриншоты](#17-скриншоты)
-18. [Структура проекта](#18-структура-проекта)
+1. [Task and how it was carried out](#1-task-and-how-it-was-carried-out)
+2. [What RPA and UiPath are](#2-what-rpa-and-uipath-are)
+3. [Solution architecture](#3-solution-architecture)
+4. [Process 1: SamsungScraping](#4-process-1-samsungscraping)
+5. [Completeness check and Excel writing](#5-completeness-check-and-excel-writing)
+6. [Data structure (DataTable)](#6-data-structure-datatable)
+7. [Process 2: SamsungComparison](#7-process-2-samsungcomparison)
+8. [Matching models by manufacturer code](#8-matching-models-by-manufacturer-code)
+9. [Comparison algorithm: three passes](#9-comparison-algorithm-three-passes)
+10. [Statuses and the order of checks](#10-statuses-and-the-order-of-checks)
+11. [Actual results](#11-actual-results)
+12. [Project evolution: before and after](#12-project-evolution-before-and-after)
+13. [Testing and verification](#13-testing-and-verification)
+14. [Running the project](#14-running-the-project)
+15. [Limitations and possible improvements](#15-limitations-and-possible-improvements)
+16. [Questions and answers about the project](#16-questions-and-answers-about-the-project)
+17. [Screenshots](#17-screenshots)
+18. [Project structure](#18-project-structure)
 
-Дальше: [данные и оговорка](#данные-и-оговорка), [лицензия](#лицензия), [автор](#автор).
+Then: [data and disclaimer](#data-and-disclaimer), [license](#license), [author](#author).
 
-Условные обозначения в тексте: блоки «Запомни», «Пример», «Ловушка» и «Зачем это» выделены цитатами; длинные таблицы и ответы свёрнуты в раскрывающиеся блоки (нажмите на заголовок блока).
+Notation: the blocks "Remember", "Example", "Pitfall" and "Why" are formatted as quotes; long tables and answers are collapsed into expandable blocks (click the block title). Column names, statuses and file names inside the Excel files are in Russian, as in the original assignment; English glosses are given where they matter.
 
-## 1. Задание и его выполнение
+## 1. Task and how it was carried out
 
-### 1.1. Что требовалось
+### 1.1. What was required
 
-Задание: разработать в UiPath Studio два процесса. Выполнение именно в UiPath Studio было обязательным условием. Результат: Excel-файлы и архив проекта.
+The assignment: build two processes in UiPath Studio. Building them in UiPath Studio was mandatory. Deliverables: the Excel files and the project archive.
 
-**Процесс 1. Сбор данных (Data Scraping)**
+**Process 1. Data scraping**
 
-1. Открыть три произвольных интернет-магазина электроники (comfy, foxtrot, hotline и т. п.).
-2. На каждом перейти в раздел «Смартфоны Samsung».
-3. По всем страницам раздела получить для каждого товара: название, цену, ссылку на товар и ссылку на сайт.
-4. Сохранить данные в отдельный Excel-файл на каждый сайт.
+1. Open three online electronics shops of your choice (comfy, foxtrot, hotline and the like).
+2. On each one go to the "Samsung smartphones" section.
+3. For every product on all pages of the section get: name, price, link to the product and link to the site.
+4. Save the data to a separate Excel file for each site.
 
-**Процесс 2. Сравнение данных**
+**Process 2. Data comparison**
 
-1. Сравнивать три файла, полученные одним процессом сбора.
-2. Найти во всех трёх файлах одинаковые модели смартфонов.
-3. Сравнить их стоимость и определить минимальную.
-4. Результат с минимальными ценами сохранить в отдельный Excel «Минимальная стоимость».
-5. Остальные записи сохранить в другой Excel (название произвольное).
-6. Отправить полученные файлы письмом (этот шаг выполняется вне репозитория).
+1. Compare the three files produced by one scraping run.
+2. Find the same smartphone models in all three files.
+3. Compare their prices and determine the minimum.
+4. Save the rows with the minimum prices to a separate Excel file named "Минимальная стоимость" (Minimum price).
+5. Save the remaining rows to another Excel file (any name).
+6. Send the resulting files by e-mail (this step happens outside the repository).
 
-### 1.2. Как каждый пункт выполнен в решении
+### 1.2. How each item is done in the solution
 
-| Пункт задания | Что нужно | Как выполнено |
+| Item | What is needed | How it is done |
 | --- | --- | --- |
-| 1.1 | 3 интернет-магазина электроники | COMFY, Foxtrot, MOYO |
-| 1.2 | Раздел «Смартфоны Samsung» | URL раздела передаётся аргументом `in_SectionUrl` |
-| 1.3 | Название, цена, ссылка на товар, ссылка на сайт для каждой страницы раздела | `Extract Table Data` с пагинацией; колонку «Ссылка на сайт» добавляет общий workflow `Common_ValidateAndSave.xaml` |
-| 1.4 | Отдельный Excel на каждый сайт | `comfy.xlsx`, `foxtrot.xlsx`, `moyo.xlsx` |
-| 2.1 | Сравнение трёх файлов «из одного процесса» | Процесс 2 читает три файла и проверяет по времени записи, что они получены одним запуском (разброс не больше 30 минут). Это эвристика, подробнее в [разделе 7](#7-процесс-2-samsungcomparison) |
-| 2.2 | Найти одинаковые модели во всех трёх файлах | Совпадение по коду производителя `SM-…` из названия товара |
-| 2.3 | Сравнить цены, найти минимальную | Минимум среди товаров в наличии |
-| 2.4 | Excel «Минимальная стоимость» | `Минимальная стоимость.xlsx` (104 строки) |
-| 2.5 | Остальные записи в другой Excel | `Остальные записи.xlsx` (321 строка, колонка «Статус») |
-| 2.6 | Отправить файлы ответом на письмо | Выполнено вне проекта: письмо с архивом проекта и пятью xlsx-файлами. Email-автоматизации в решении нет |
+| 1.1 | 3 online electronics shops | COMFY, Foxtrot, MOYO |
+| 1.2 | The "Samsung smartphones" section | the section URL is passed in the argument `in_SectionUrl` |
+| 1.3 | Name, price, product link, site link for every page of the section | `Extract Table Data` with pagination; the column "Ссылка на сайт" (site link) is added by the shared workflow `Common_ValidateAndSave.xaml` |
+| 1.4 | A separate Excel per site | `comfy.xlsx`, `foxtrot.xlsx`, `moyo.xlsx` |
+| 2.1 | Compare three files "from one process" | process 2 reads the three files and checks by write time that they come from one run (spread of at most 30 minutes). This is a heuristic, see [section 7](#7-process-2-samsungcomparison) |
+| 2.2 | Find the same models in all three files | match by the manufacturer code `SM-…` taken from the product title |
+| 2.3 | Compare prices, find the minimum | minimum among in-stock offers |
+| 2.4 | Excel "Минимальная стоимость" | `Минимальная стоимость.xlsx` (104 rows) |
+| 2.5 | Remaining rows to another Excel | `Остальные записи.xlsx` (321 rows, column "Статус" = status) |
+| 2.6 | Send the files in reply to the e-mail | done outside the project: an e-mail with the project archive and five xlsx files. The solution contains no e-mail automation |
 
-Что добавлено сверх задания:
+What was added beyond the assignment:
 
-| Дополнение | Зачем |
+| Addition | Why |
 | --- | --- |
-| Колонка `Наличие` в файлах процесса 1 | цену недоступного товара нельзя считать настоящей минимальной |
-| Проверка полноты сбора по счётчику сайта | робот узнаёт, сколько товаров должно быть, и не сохраняет неполные данные |
-| Самопроверки процесса 2 | процесс сам останавливается, если сумма строк не сходится или недоступный товар попал в минимум |
-| Независимый пересчёт на Python и тест A–D | проверка результата другим способом и проверка веток логики, которые реальные данные не задевают |
+| Column `Наличие` (availability) in the process 1 files | the price of an unavailable item cannot be a real minimum |
+| Completeness check against the site's own counter | the robot learns how many items there should be and does not save incomplete data |
+| Self-checks in process 2 | the process stops itself if the row sum does not add up or an unavailable item gets into the minimum |
+| Independent Python re-computation and test A–D | verification by a different method and verification of logic branches that real data does not touch |
 
-### 1.3. Как были поняты неоднозначные места задания
+### 1.3. How ambiguous points of the assignment were interpreted
 
-| Место задания | Как понято | Почему |
+| Point of the assignment | Interpretation | Why |
 | --- | --- | --- |
-| «Одинаковые модели» | одинаковый заводской код `SM-…` в названии товара | код включает модель, объём памяти, цвет и регион; названия у магазинов разные |
-| «Три файла из одного процесса» | три файла, записанные одним запуском сбора | процесс 2 сравнивает время записи файлов (допуск `in_MaxSpreadMinutes`, по умолчанию 30 минут). Проверка по времени не доказывает общий запуск, она лишь отсекает заведомо старые файлы |
-| «Определить минимальную стоимость» | минимум среди товаров в наличии с ценой больше нуля | недоступный товар не может быть настоящим минимумом |
-| «Ссылка на сайт» | адрес главной страницы магазина | вычисляется из `in_SectionUrl`: `New System.Uri(...).GetLeftPart(UriPartial.Authority)` |
-| «Остальные записи в другой Excel» | файл `Остальные записи.xlsx` с колонкой «Статус» | в статусе записана причина, по которой строка не попала в минимумы |
+| "The same models" | the same factory code `SM-…` in the product title | the code includes model, memory size, colour and region; shop titles differ |
+| "Three files from one process" | three files written by one scraping run | process 2 compares the write times of the files (tolerance `in_MaxSpreadMinutes`, 30 minutes by default). A check by time does not prove a common run, it only rules out obviously old files |
+| "Determine the minimum price" | the minimum among in-stock offers with a price above zero | an unavailable item cannot be a real minimum |
+| "Link to the site" | the address of the shop's home page | computed from `in_SectionUrl`: `New System.Uri(...).GetLeftPart(UriPartial.Authority)` |
+| "Remaining rows to another Excel" | the file `Остальные записи.xlsx` with a status column | the status states why a row did not make it into the minimum file |
 
-## 2. Что такое RPA и UiPath
+## 2. What RPA and UiPath are
 
-### 2.1. RPA простыми словами
+### 2.1. RPA in simple words
 
-**RPA (Robotic Process Automation)** — программный «робот», который повторяет за человека рутинные действия на компьютере: открыть сайт, скопировать данные, вставить их в Excel, отправить письмо. Робот не «думает»: он выполняет заранее описанный сценарий (workflow) по шагам.
+**RPA (Robotic Process Automation)** is a software "robot" that repeats routine actions that a person does on a computer: open a site, copy data, paste it into Excel, send an e-mail. The robot does not "think": it follows a predefined scenario (workflow) step by step.
 
-В этом проекте вручную пришлось бы сделать так:
+In this project a person would have had to do the following by hand:
 
-1. Открыть сайт интернет-магазина.
-2. Перейти в категорию смартфонов Samsung.
-3. Найти карточки товаров на всех страницах.
-4. Скопировать названия, цены и ссылки.
-5. Вставить данные в Excel.
-6. Повторить для двух других сайтов.
-7. Сравнить три таблицы и выбрать минимальные цены.
+1. Open the online shop.
+2. Go to the Samsung smartphones category.
+3. Find the product cards on all pages.
+4. Copy names, prices and links.
+5. Paste the data into Excel.
+6. Repeat for the two other sites.
+7. Compare the three tables and pick the minimum prices.
 
-**UiPath** — платформа, на которой такие сценарии строят. Главный инструмент разработчика — **UiPath Studio**. Сценарий в Studio собирается из блоков-активностей (Activities): «Открыть браузер», «Извлечь таблицу», «Записать в Excel», «Если… то…».
+**UiPath** is the platform on which such scenarios are built. The developer's main tool is **UiPath Studio**. A scenario in Studio is assembled from blocks called activities: "Open browser", "Extract table", "Write to Excel", "If… then…".
 
-В решении UiPath выполняет две группы операций:
+In this solution UiPath performs two groups of operations:
 
-| Группа | Что делает | Где в проекте |
+| Group | What it does | Where in the project |
 | --- | --- | --- |
-| UI Automation | взаимодействие с браузером, чтение данных со страниц | `SamsungScraping` |
-| Data Processing | обработка таблиц, вычисления, сопоставление товаров, запись результатов | `Common_ValidateAndSave.xaml` и `SamsungComparison` |
+| UI Automation | interaction with the browser, reading data from pages | `SamsungScraping` |
+| Data Processing | table processing, calculations, product matching, saving results | `Common_ValidateAndSave.xaml` and `SamsungComparison` |
 
-> **Запомни.** Робот — это последовательность активностей. Работа RPA-разработчика: разбить задачу на шаги, подобрать активности, предусмотреть ошибки и проверить результат.
+> **Remember.** A robot is a sequence of activities. The work of an RPA developer: split the task into steps, choose activities, foresee errors and verify the result.
 
-UiPath — не просто запись кликов мышью. Он позволяет создавать workflow, передавать между ними аргументы, обрабатывать ошибки, проверять данные и повторно использовать общую логику. Проект не является Python-скриптом, запускаемым из UiPath: логика построена на активностях, а выражения написаны на Visual Basic .NET.
+UiPath is not just a recording of mouse clicks. It lets you create workflows, pass arguments between them, handle errors, validate data and reuse common logic. The project is not a Python script launched from UiPath: the logic is built from activities, and the expressions are written in Visual Basic .NET.
 
-### 2.2. Платформа UiPath
+### 2.2. The UiPath platform
 
-| Компонент | Что это | Аналогия из мира Python |
+| Component | What it is | Python-world analogy |
 | --- | --- | --- |
-| Studio | среда разработки сценариев | IDE (PyCharm) |
-| Robot | программа, которая выполняет сценарий на машине | процесс-воркер |
-| Orchestrator | центральный сервер: хранит процессы, запускает по расписанию, ведёт очереди, секреты, журналы | cron/планировщик + очередь задач (Celery/RabbitMQ) + менеджер секретов + панель мониторинга |
-| Assistant | приложение у пользователя, из которого запускаются сценарии | ярлык «запустить скрипт» |
+| Studio | the environment for developing scenarios | an IDE (PyCharm) |
+| Robot | the program that runs a scenario on a machine | a worker process |
+| Orchestrator | the central server: stores processes, starts them on schedule, keeps queues, secrets and logs | cron/scheduler + task queue (Celery/RabbitMQ) + secrets manager + monitoring dashboard |
+| Assistant | the application on the user's machine from which scenarios are started | a "run script" shortcut |
 
-**Attended**-робот работает рядом с человеком и запускается им. **Unattended**-робот работает без человека на сервере или виртуальной машине по расписанию или по событию.
+An **attended** robot works next to a person and is started by them. An **unattended** robot works without a person on a server or virtual machine, on a schedule or on an event.
 
 ```mermaid
 flowchart TD
-    STUDIO["UiPath Studio<br/>разработчик строит и отлаживает"] -- "Publish" --> PKG["Пакет .nupkg"]
-    subgraph ORCH["Orchestrator: облако или сервер"]
-        TRG["Triggers<br/>расписание, очередь"]
-        PRC["Processes<br/>что запускать"]
-        AST["Assets<br/>настройки, пароли"]
-        QUE["Queues<br/>очереди заданий"]
-        JOB["Jobs и Logs<br/>запуски и журналы"]
+    STUDIO["UiPath Studio<br/>the developer builds and debugs"] -- "Publish" --> PKG["Package .nupkg"]
+    subgraph ORCH["Orchestrator: cloud or server"]
+        TRG["Triggers<br/>schedule, queue"]
+        PRC["Processes<br/>what to run"]
+        AST["Assets<br/>settings, passwords"]
+        QUE["Queues<br/>work item queues"]
+        JOB["Jobs and Logs<br/>runs and journals"]
         TRG --> PRC
         PRC --> JOB
         AST -.-> JOB
         QUE -.-> JOB
     end
     PKG --> PRC
-    JOB -- "назначает" --> ROBOT["Robot<br/>Unattended: на сервере или VM без человека<br/>Attended: рядом с человеком"]
-    ROBOT -. "логи, статус" .-> JOB
+    JOB -- "assigns" --> ROBOT["Robot<br/>Unattended: on a server or VM without a person<br/>Attended: next to a person"]
+    ROBOT -. "logs, status" .-> JOB
 ```
 
-> **Важно.** Это общие знания об UiPath, а не часть решения. В проекте нет Orchestrator, очередей и REFramework: процессы запускаются вручную из Studio, то есть в режиме разработки. Подробнее об этих понятиях в блоке [«Общие знания об UiPath»](#общие-знания-об-uipath-которые-в-проекте-не-использовались) ниже.
+> **Important.** This is general UiPath knowledge, not part of the solution. The project has no Orchestrator, queues or REFramework: the processes are started manually from Studio, that is, in development mode. More about these concepts in the block ["General UiPath knowledge"](#general-uipath-knowledge-not-used-in-the-project) below.
 
-### 2.3. Основные понятия UiPath
+### 2.3. Core UiPath concepts
 
-| Понятие | Что означает в проекте |
+| Concept | What it means in the project |
 | --- | --- |
-| Workflow | отдельный процесс или последовательность действий, файл `.xaml` |
-| Activity | отдельная операция: прочитать данные, записать файл, вызвать другой workflow |
-| Sequence | контейнер для последовательного выполнения активностей |
-| Argument | параметр, через который workflow получает или возвращает данные |
-| Variable | переменная, используемая внутри одного workflow |
-| Invoke Workflow File | вызов другого XAML-файла с передачей аргументов |
-| DataTable | таблица данных в памяти, похожая на лист Excel |
-| Object Repository | хранилище описаний элементов интерфейса и селекторов |
-| Try Catch | обработка исключений |
-| Retry Scope | повтор выполнения вложенного действия при ошибке |
+| Workflow | a separate process or sequence of actions, a `.xaml` file |
+| Activity | a single operation: read data, write a file, call another workflow |
+| Sequence | a container that runs activities one after another |
+| Argument | a parameter through which a workflow receives or returns data |
+| Variable | a variable used inside one workflow |
+| Invoke Workflow File | a call of another XAML file with arguments |
+| DataTable | an in-memory data table, similar to an Excel sheet |
+| Object Repository | storage of descriptions of interface elements and selectors |
+| Try Catch | exception handling |
+| Retry Scope | repeats the nested action on error |
 
-XAML — формат описания workflow: Studio рисует этот XML-файл как блоки на холсте.
+XAML is the workflow description format: Studio draws this XML file as blocks on the canvas.
 
-### 2.4. Активности, использованные в решении
+### 2.4. Activities used in the solution
 
-Активность — один готовый блок действия. Названия в интерфейсе могут быть русскими или английскими; в таблице указано, как они видны в Studio.
+An activity is one ready-made action block. Names in the interface can be Russian or English; the table shows how they appear in Studio.
 
-| Активность | Что делает | Где в проекте |
+| Activity | What it does | Where in the project |
 | --- | --- | --- |
-| Use Application/Browser (на холсте «Chrome: …») | открывает или находит окно Chrome и внутри него выполняет вложенные активности | каждый `Scrape_*` |
-| Get Text | читает текст элемента страницы | счётчик «169 товаров» на сайте |
-| Extract Table Data | вынимает таблицу данных со страницы, умеет переходить на следующие страницы | каждый `Scrape_*` |
-| Add Data Column | добавляет колонку в DataTable | «Ссылка на сайт», «Наличие» (Foxtrot), служебные колонки процесса 2 |
-| Create New Workbook | создаёт новый xlsx с листом | `Common_ValidateAndSave`, процесс 2 |
-| Write Range Workbook | записывает DataTable в лист | там же |
-| Read Range Workbook | читает лист Excel в DataTable | процесс 2 |
-| Merge Data Table | склеивает две таблицы: строки второй добавляются к первой | процесс 2 |
-| Filter Data Table | оставляет или удаляет строки по условию | процесс 2 (разделение на два потока) |
-| For Each Row in Data Table | цикл по строкам таблицы; текущая строка называется `CurrentRow` | MOYO, процесс 2 (три цикла) |
-| Assign (в интерфейсе «Set Variable Value») | записывает значение в переменную или в ячейку | везде |
-| If | условие «если… то… иначе» | проверки |
-| Throw | выбрасывает ошибку (исключение) | проверки полноты, самопроверки |
-| Try Catch | перехватывает ошибки | оба `Main.xaml` |
-| Retry Scope | повторяет вложенное действие, если оно упало с ошибкой | `Main.xaml` процесса 1 |
-| Invoke Workflow File | запускает другой `.xaml` и передаёт ему аргументы | `Main.xaml` и `Scrape_*` |
-| Log Message | пишет строку в журнал (вкладка «Вывод») | везде |
-| Delay | пауза | 5 секунд в `Scrape_Comfy` |
-| Create Folder | создаёт папку | `Main.xaml` процесса 1 |
+| Use Application/Browser (on the canvas "Chrome: …") | opens or finds a Chrome window and runs nested activities inside it | every `Scrape_*` |
+| Get Text | reads the text of a page element | the "169 товаров" counter on the site |
+| Extract Table Data | extracts a data table from a page, can move to the next pages | every `Scrape_*` |
+| Add Data Column | adds a column to a DataTable | "Ссылка на сайт", "Наличие" (Foxtrot), service columns of process 2 |
+| Create New Workbook | creates a new xlsx with a sheet | `Common_ValidateAndSave`, process 2 |
+| Write Range Workbook | writes a DataTable to a sheet | same places |
+| Read Range Workbook | reads an Excel sheet into a DataTable | process 2 |
+| Merge Data Table | glues two tables: rows of the second are appended to the first | process 2 |
+| Filter Data Table | keeps or removes rows by a condition | process 2 (split into two streams) |
+| For Each Row in Data Table | a loop over table rows; the current row is called `CurrentRow` | MOYO, process 2 (three loops) |
+| Assign (shown as "Set Variable Value") | writes a value into a variable or a cell | everywhere |
+| If | "if… then… else" condition | checks |
+| Throw | raises an error (exception) | completeness checks, self-checks |
+| Try Catch | catches errors | both `Main.xaml` files |
+| Retry Scope | repeats the nested action if it failed | `Main.xaml` of process 1 |
+| Invoke Workflow File | runs another `.xaml` and passes arguments to it | `Main.xaml` and `Scrape_*` |
+| Log Message | writes a line to the log (Output tab) | everywhere |
+| Delay | a pause | 5 seconds in `Scrape_Comfy` |
+| Create Folder | creates a folder | `Main.xaml` of process 1 |
 
-### 2.5. Переменные и аргументы
+### 2.5. Variables and arguments
 
-Переменная живёт внутри одного файла. Аргумент — это «вход» или «выход» файла: через аргументы один workflow передаёт данные другому.
+A variable lives inside one file. An argument is an "input" or "output" of a file: through arguments one workflow passes data to another.
 
-| Направление | Значение | Пример в проекте |
+| Direction | Meaning | Example in the project |
 | --- | --- | --- |
-| In | значение приходит внутрь, менять снаружи нельзя | `in_SectionUrl`, `in_FileName` |
-| Out | значение возвращается наружу | в проекте не использовалось |
-| InOut | приходит внутрь и может изменяться | `ExtractedData` (таблица передаётся в `Common_ValidateAndSave`) |
+| In | the value comes in, it cannot be changed from outside | `in_SectionUrl`, `in_FileName` |
+| Out | the value is returned outside | not used in the project |
+| InOut | comes in and can be changed | `ExtractedData` (the table is passed to `Common_ValidateAndSave`) |
 
-Правило именования: `in_`, `out_`, `io_` для аргументов; переменные с маленькой буквы (`totalIn`, `dtAll`). Префикс `dt` обозначает DataTable.
+Naming rule: `in_`, `out_`, `io_` for arguments; variables start with a lowercase letter (`totalIn`, `dtAll`). The prefix `dt` marks a DataTable.
 
-На скриншоте окно Invoke Workflow File → Arguments: слева имена аргументов вызываемого файла, справа выражения вызывающего файла. «В аргумент `in_FileName` вызываемого файла положить значение переменной или аргумента `in_FileName` вызывающего.» Аргумент `ExtractedData` имеет направление InOut и тип DataTable.
+The screenshot shows the Invoke Workflow File → Arguments window: on the left the argument names of the called file, on the right the expressions of the calling file. "Put into the argument `in_FileName` of the called file the value of the variable or argument `in_FileName` of the caller." The argument `ExtractedData` has direction InOut and type DataTable.
 
-![Передача аргументов в Common_ValidateAndSave: окно Invoke Workflow File, Arguments](docs/img/09_invoke_workflow_arguments.png)
+![Passing arguments to Common_ValidateAndSave: Invoke Workflow File window, Arguments](docs/img/09_invoke_workflow_arguments.png)
 
-*Рис. 2.1. Передача восьми аргументов в `Common_ValidateAndSave.xaml`.*
+*Fig. 2.1. Passing eight arguments to `Common_ValidateAndSave.xaml`.*
 
-> **Ловушка.** Новая переменная в Studio по умолчанию имеет тип String. Если записать в неё число или таблицу, будет ошибка вида «Integer к String». Тип нужно сменить: Int32 для целых, DataTable через «Browse for Types…» → `System.Data.DataTable`.
+> **Pitfall.** A new variable in Studio has type String by default. If you write a number or a table into it, you get an error such as "Integer to String". Change the type: Int32 for integers, DataTable via "Browse for Types…" → `System.Data.DataTable`.
 
 <details>
-<summary>DataTable: лист Excel в памяти (таблица приёмов)</summary>
+<summary>DataTable: an Excel sheet in memory (cheat table)</summary>
 
-DataTable — таблица с именованными колонками и строками. Представьте лист Excel, который живёт в памяти робота.
+A DataTable is a table with named columns and rows. Think of an Excel sheet that lives in the robot's memory.
 
 | Название | Ссылка Url | Цена | Наличие |
 | --- | --- | --- | --- |
 | Смартфон … (SM-S948B…) | https://comfy.ua/… | 57 199 ₴ | |
 | Смартфон … (SM-A175F…) | https://comfy.ua/… | 13 999 ₴ | Товар закончился |
 
-| Нужно | Как записать (VB) |
+| Need | How to write it (VB) |
 | --- | --- |
-| Число строк | `ExtractedData.Rows.Count` |
-| Значение ячейки в цикле | `CurrentRow("Цена")` (возвращает Object, дальше `.ToString()`) |
-| Есть ли колонка | `dt.Columns.Contains("Цена")` |
-| Копия таблицы | `dtComfy.Copy()` |
-| Таблица только с нужными колонками, в нужном порядке | `dt.DefaultView.ToTable(False, "Код", "Название")` |
-| Таблица из уникальных значений колонки | `dt.DefaultView.ToTable(True, "Ссылка Url")` |
-| Отобрать строки в новую таблицу | `dt.AsEnumerable().Where(Function(r) ...).CopyToDataTable()` |
+| Number of rows | `ExtractedData.Rows.Count` |
+| Cell value in a loop | `CurrentRow("Цена")` (returns Object, then `.ToString()`) |
+| Is there a column | `dt.Columns.Contains("Цена")` |
+| A copy of a table | `dtComfy.Copy()` |
+| A table with only the needed columns, in the needed order | `dt.DefaultView.ToTable(False, "Код", "Название")` |
+| A table of unique values of a column | `dt.DefaultView.ToTable(True, "Ссылка Url")` |
+| Select rows into a new table | `dt.AsEnumerable().Where(Function(r) ...).CopyToDataTable()` |
 
 </details>
 
 <details>
-<summary>VB.NET: минимум для чтения выражений проекта</summary>
+<summary>VB.NET: the minimum needed to read the project's expressions</summary>
 
-| Конструкция | Значение | Пример |
+| Construct | Meaning | Example |
 | --- | --- | --- |
-| `&` | склейка строк | `"Строк: " & n.ToString()` |
-| `If(условие, а, б)` | «тернарный» выбор | `If(x = "", 0, 1)` |
-| `AndAlso`, `OrElse` | «И», «ИЛИ» с ленивой проверкой: правая часть вычисляется, только если нужна | `a IsNot Nothing AndAlso a.Rows.Count > 0` |
-| `<>` | не равно | `r("Цена").ToString().Trim() <> ""` |
-| `IsNot Nothing` | объект существует | `ExtractedData IsNot Nothing` |
-| `CInt(x)`, `CBool(x)` | преобразовать к Integer, Boolean | `CInt(CurrentRow("МинЦена"))` |
-| `Function(x) выражение` | лямбда: маленькая функция «для каждого x» | `Function(r) r("Цена").ToString() <> ""` |
-| `","c` | символ (а не строка) | `s.Split(","c)` |
-| `.Where`, `.Select`, `.Distinct`, `.Count`, `.Any`, `.Min`, `.All` | запросы LINQ по коллекциям | процесс 2 |
-| `Regex.Matches(текст, шаблон)`, `Regex.Replace(...)` | регулярные выражения (поиск по шаблону) | код `SM-…`, очистка цены |
-| `System.IO.Path.Combine(a, b, c)` | склеить части пути правильным разделителем | путь к файлу |
-| `Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)` | папка «Документы» текущего пользователя | папка `output` |
+| `&` | string concatenation | `"Rows: " & n.ToString()` |
+| `If(condition, a, b)` | "ternary" choice | `If(x = "", 0, 1)` |
+| `AndAlso`, `OrElse` | "AND", "OR" with lazy evaluation: the right part is evaluated only if needed | `a IsNot Nothing AndAlso a.Rows.Count > 0` |
+| `<>` | not equal | `r("Цена").ToString().Trim() <> ""` |
+| `IsNot Nothing` | the object exists | `ExtractedData IsNot Nothing` |
+| `CInt(x)`, `CBool(x)` | convert to Integer, Boolean | `CInt(CurrentRow("МинЦена"))` |
+| `Function(x) expression` | a lambda: a small function "for every x" | `Function(r) r("Цена").ToString() <> ""` |
+| `","c` | a character (not a string) | `s.Split(","c)` |
+| `.Where`, `.Select`, `.Distinct`, `.Count`, `.Any`, `.Min`, `.All` | LINQ queries over collections | process 2 |
+| `Regex.Matches(text, pattern)`, `Regex.Replace(...)` | regular expressions (pattern search) | the `SM-…` code, price cleanup |
+| `System.IO.Path.Combine(a, b, c)` | join path parts with the right separator | file path |
+| `Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)` | the current user's "Documents" folder | the `output` folder |
 
-Пример: фрагмент проверки из `Common_ValidateAndSave`:
+Example: a fragment of the check from `Common_ValidateAndSave`:
 
 ```vb
 ExtractedData IsNot Nothing AndAlso ExtractedData.Rows.Count > 0 AndAlso
@@ -279,175 +279,175 @@ ExtractedData.DefaultView.ToTable(True, "Ссылка Url").Rows.Count = Extract
 ExtractedData.Rows.Count >= CInt(Math.Floor(siteCount * in_MinCoverage))
 ```
 
-Читается так: таблица есть, и в ней есть строки, и уникальных ссылок ровно столько же, сколько строк (дублей нет), и строк не меньше, чем `siteCount × 0.95` (округлено вниз). Если хоть одно «и» ложно, ветка записи не выполняется.
+It reads: the table exists, and has rows, and the number of unique links equals the number of rows (no duplicates), and the number of rows is at least `siteCount × 0.95` (rounded down). If any "and" is false, the write branch is not executed.
 
-> **Пример.** COMFY: `siteCount = 169`, порог = `Floor(169 × 0.95) = Floor(160.55) = 160`. Собрано 169 ≥ 160, проверка пройдена. Если бы робот собрал 150 строк, процесс бросил бы ошибку и не перезаписал бы файл.
+> **Example.** COMFY: `siteCount = 169`, threshold = `Floor(169 × 0.95) = Floor(160.55) = 160`. Collected 169 ≥ 160, the check passes. If the robot had collected 150 rows, the process would throw an error and would not overwrite the file.
 
 </details>
 
-### 2.6. Проект на диске и кросс-платформенность
+### 2.6. The project on disk and cross-platform
 
-| Что | Для чего |
+| What | Purpose |
 | --- | --- |
-| `Main.xaml`, `Scrape_*.xaml`, `Common_ValidateAndSave.xaml` | сами сценарии (workflow); `.xaml` — XML-файл, который Studio рисует как блоки |
-| `project.json` | паспорт проекта: имя, главный файл (`main`), пакеты (`dependencies`), язык выражений (`expressionLanguage = VisualBasic`), тип (`targetFramework = Portable`, то есть кросс-платформенный) |
-| `project.uiproj`, `entry-points.json` | служебное описание проекта и его точек входа с аргументами (`in_OutputFolder`, `in_MinCoverage`) |
-| `.objects/` | Object Repository: сохранённые селекторы элементов страниц. Нужна проекту, не удалять |
-| `.settings/` | настройки проекта. Нужны |
-| `.local/`, `.screenshots/`, `.storage/` | генерируются Studio (кэш, миниатюры). В репозиторий не кладутся: тяжёлые и восстанавливаются сами |
-| `SamsungPriceAutomation.uipx` | Solution: перечисляет оба проекта, открывается в Studio |
+| `Main.xaml`, `Scrape_*.xaml`, `Common_ValidateAndSave.xaml` | the scenarios (workflows) themselves; `.xaml` is an XML file that Studio draws as blocks |
+| `project.json` | the project passport: name, main file (`main`), packages (`dependencies`), expression language (`expressionLanguage = VisualBasic`), type (`targetFramework = Portable`, i.e. cross-platform) |
+| `project.uiproj`, `entry-points.json` | service description of the project and its entry points with arguments (`in_OutputFolder`, `in_MinCoverage`) |
+| `.objects/` | Object Repository: saved selectors of page elements. The project needs it, do not delete |
+| `.settings/` | project settings. Needed |
+| `.local/`, `.screenshots/`, `.storage/` | generated by Studio (cache, thumbnails). Not stored in the repository: heavy and restored automatically |
+| `SamsungPriceAutomation.uipx` | the Solution: lists both projects, opens in Studio |
 
-> **Запомни.** `Main.xaml` указан в `project.json` как точка входа. Его нельзя переименовывать: проект запускается именно с него.
+> **Remember.** `Main.xaml` is specified in `project.json` as the entry point. It must not be renamed: the project starts from it.
 
-Studio на macOS находится в статусе Preview, и это определило ограничения:
+Studio on macOS is in Preview status, which defined the constraints:
 
-* Создаются только кросс-платформенные проекты (тип Portable, .NET 10, язык выражений VB). Они могут не открыться в более старой Studio.
-* Браузер только Chrome с установленным расширением UiPath. Селекторы строятся в режимах Strict, Fuzzy и Computer Vision.
-* Excel-активности из пакета `UiPath.Excel.Activities` (Workbook-активности: Read Range Workbook, Write Range Workbook, Create New Workbook) работают без установленного Excel, прямо с файлом. Надстройка Excel (Add-in) на Mac недоступна, но она и не нужна.
-* В Studio изначально не было официальной ленты пакетов: её пришлось добавить вручную (Управление пакетами → Настройки → Источники), иначе пакет `UiPath.Excel.Activities` не находился.
+* Only cross-platform projects are created (type Portable, .NET 10, expression language VB). They may not open in an older Studio.
+* The browser is Chrome only, with the UiPath extension installed. Selectors are built in Strict, Fuzzy and Computer Vision modes.
+* The Excel activities from the `UiPath.Excel.Activities` package (Workbook activities: Read Range Workbook, Write Range Workbook, Create New Workbook) work without Excel installed, directly with the file. The Excel Add-in is not available on Mac, and it is not needed either.
+* Studio initially had no official package feed: it had to be added manually (Manage Packages → Settings → Sources), otherwise the `UiPath.Excel.Activities` package was not found.
 
-### 2.7. Как читать окно «Вывод» и отладку
+### 2.7. Reading the Output panel and debugging
 
-* **Вывод (Output)** — журнал запуска. Уровни: Трассировка, Информация, Предупреждение, Ошибка.
-* **Локальные (в режиме «Отладка»)** — значения переменных и аргументов в момент остановки. При падении искать `$exception` → `Message`: там причина.
-* **Стек вызовов** — цепочка «кто кого вызвал», например `Main → Retry Scope → Scrape_Foxtrot → Common_ValidateAndSave → Get Text`.
-* **Список ошибок** (Shift+F7 запускает анализ проекта) должен быть пуст перед сдачей.
-* **Горячие клавиши:** Cmd+S сохранить, Cmd+Z отменить, Cmd+K создать переменную из поля, F2 пауза выбора элементов в мастере Extract Table Data.
+* **Output** is the run log. Levels: Trace, Info, Warning, Error.
+* **Locals (in "Debug" mode)** show the values of variables and arguments at the moment of a stop. On a failure look for `$exception` → `Message`: that is the cause.
+* **Call stack** is the chain "who called whom", for example `Main → Retry Scope → Scrape_Foxtrot → Common_ValidateAndSave → Get Text`.
+* **Error list** (Shift+F7 runs project analysis) must be empty before delivery.
+* **Hotkeys:** Cmd+S save, Cmd+Z undo, Cmd+K create a variable from a field, F2 pause element selection in the Extract Table Data wizard.
 
-### Общие знания об UiPath, которые в проекте не использовались
+### General UiPath knowledge not used in the project
 
 <details>
-<summary>Виды проектов и конструкций, REFramework, Orchestrator, исключения, селекторы, Excel, отладка, сопоставление с Python</summary>
+<summary>Project kinds and constructs, REFramework, Orchestrator, exceptions, selectors, Excel, debugging, mapping to Python</summary>
 
-**Виды проектов.** Process — обычный автоматизируемый процесс (случай этого проекта). Library — набор общих workflow, подключаемых как пакет (как модуль в Python). Test Automation — тест-кейсы для проверки процессов.
+**Project kinds.** Process is an ordinary automated process (the case of this project). Library is a set of shared workflows connected as a package (like a Python module). Test Automation holds test cases that verify processes.
 
-**Конструкции для оформления логики.** Sequence — линейный сценарий (как в `Main` и `Scrape_*`). Flowchart — ветвления, «развилки». State Machine — сложные процессы с несколькими состояниями и переходами. Проект построен на Sequence с условиями и циклами: для процесса «собрать, проверить, записать» этого достаточно.
+**Constructs for laying out logic.** Sequence is a linear scenario (as in `Main` and `Scrape_*`). Flowchart is for branching, "forks". State Machine is for complex processes with several states and transitions. The project is built on Sequence with conditions and loops: that is enough for a "collect, check, write" process.
 
-**Кросс-платформенный и Windows-проект.** Кросс-платформенные (Portable) работают в Studio на macOS и Linux и используют современные UI-активности (Use Browser, Extract Table Data). Windows-проекты поддерживают больше активностей и классический режим дизайна.
+**Cross-platform and Windows projects.** Cross-platform (Portable) projects work in Studio on macOS and Linux and use modern UI activities (Use Browser, Extract Table Data). Windows projects support more activities and the classic design mode.
 
-**REFramework** (Robotic Enterprise Framework) — шаблон процесса на конечном автомате. Он обрабатывает набор элементов (транзакций) по одному и устойчив к сбоям.
+**REFramework** (Robotic Enterprise Framework) is a process template built on a state machine. It processes a set of items (transactions) one at a time and is resilient to failures.
 
 ```mermaid
 flowchart LR
-    INIT["1. Init<br/>читает Config, открывает приложения"] --> GET["2. Get Transaction Data<br/>берёт следующий элемент очереди"]
-    GET -- "элемент есть" --> PROC["3. Process Transaction<br/>обрабатывает один элемент"]
-    PROC -- "следующий" --> GET
-    GET -- "элементов нет" --> FIN["4. End Process<br/>закрывает приложения, отчёт"]
-    PROC -. "System Exception: перезапуск" .-> INIT
+    INIT["1. Init<br/>reads Config, opens applications"] --> GET["2. Get Transaction Data<br/>takes the next queue item"]
+    GET -- "item exists" --> PROC["3. Process Transaction<br/>processes one item"]
+    PROC -- "next" --> GET
+    GET -- "no items" --> FIN["4. End Process<br/>closes applications, report"]
+    PROC -. "System Exception: restart" .-> INIT
 ```
 
-| Состояние | Что делает |
+| State | What it does |
 | --- | --- |
-| Init | читает настройки (`Config.xlsx`), открывает нужные приложения, входит в системы |
-| Get Transaction Data | берёт следующую транзакцию (обычно из очереди Orchestrator) |
-| Process Transaction | выполняет бизнес-логику над одной транзакцией |
-| End Process | закрывает приложения, отправляет отчёт |
+| Init | reads settings (`Config.xlsx`), opens the needed applications, signs in to systems |
+| Get Transaction Data | takes the next transaction (usually from an Orchestrator queue) |
+| Process Transaction | performs the business logic on one transaction |
+| End Process | closes applications, sends a report |
 
-`Config.xlsx` содержит три листа: Settings (настройки), Constants (константы), Assets (имена ассетов Orchestrator). Секреты там не хранят.
+`Config.xlsx` has three sheets: Settings, Constants, Assets (names of Orchestrator assets). Secrets are not stored there.
 
-| Тип ошибки | Что значит | Что делает REFramework |
+| Error type | What it means | What REFramework does |
 | --- | --- | --- |
-| Business Rule Exception | данные не соответствуют правилам (нет нужного поля, сумма отрицательна); повтор не поможет | помечает транзакцию как Failed, идёт к следующей; повторов нет |
-| System Exception | технический сбой (сайт не отвечает, не найден элемент) | закрывает приложения, перезапускает Init, повторяет транзакцию до заданного числа раз |
+| Business Rule Exception | the data breaks the rules (a required field is missing, a sum is negative); a retry will not help | marks the transaction Failed, goes to the next one; no retries |
+| System Exception | a technical failure (the site does not respond, an element is not found) | closes applications, restarts Init, retries the transaction up to the set number of times |
 
-Как это связано с проектом: транзакций нет, процесс 1 обрабатывает три сайта по очереди, процесс 2 считает всё одним куском. Но идеи те же: Retry Scope — упрощённый аналог повторов для System Exception, а Throw при неполных данных — аналог остановки на недопустимом состоянии.
+How this relates to the project: there are no transactions, process 1 handles three sites in turn, process 2 calculates everything in one piece. But the ideas are the same: Retry Scope is a simplified analogue of retries for System Exception, and Throw on incomplete data is an analogue of stopping on an invalid state.
 
-**Orchestrator: основные понятия.**
+**Orchestrator: core concepts.**
 
-| Понятие | Смысл |
+| Concept | Meaning |
 | --- | --- |
-| Folder | разделение ресурсов по командам или проектам (права доступа) |
-| Machine, Robot | компьютер или учётная запись, на которых выполняется процесс |
-| Process | опубликованный пакет, готовый к запуску |
-| Job | конкретный запуск процесса. Статусы: Pending, Running, Successful, Faulted, Stopped |
-| Trigger | правило автозапуска: по времени, по появлению элемента в очереди, по событию |
-| Queue | очередь элементов для обработки (устойчивое хранилище с состояниями) |
-| Asset | значение, которое хранится на сервере: текст, число, флаг, учётные данные (логин и пароль), секрет |
-| Storage Bucket | файловое хранилище |
-| Logs, Monitoring | журналы запусков, дашборды |
+| Folder | splitting resources between teams or projects (access rights) |
+| Machine, Robot | the computer or account on which a process runs |
+| Process | a published package ready to run |
+| Job | a specific run of a process. Statuses: Pending, Running, Successful, Faulted, Stopped |
+| Trigger | an autostart rule: by time, by an item appearing in a queue, by an event |
+| Queue | a queue of items to process (durable storage with states) |
+| Asset | a value stored on the server: text, number, flag, credentials (login and password), secret |
+| Storage Bucket | file storage |
+| Logs, Monitoring | run journals, dashboards |
 
-Состояния элемента очереди: New, In Progress, Successful, Failed, Abandoned (завис в обработке), Retried, Deleted.
+Queue item states: New, In Progress, Successful, Failed, Abandoned (hung in processing), Retried, Deleted.
 
-> **Пример.** Куда бы поместилась часть решения: URL разделов и порог `in_MinCoverage` стали бы Assets (менять без правки кода), расписание «каждый день в 8:00» стало бы Trigger, а журнал «заявлено на сайте / собрано» ушёл бы в Logs и мониторился на дашборде.
+> **Example.** Where a part of the solution would fit: the section URLs and the `in_MinCoverage` threshold would become Assets (changeable without editing code), the schedule "every day at 8:00" would become a Trigger, and the "declared on the site / collected" log would go to Logs and be watched on a dashboard.
 
-**Обработка исключений: инструменты.**
+**Exception handling: tools.**
 
-| Инструмент | Что делает | Где в проекте |
+| Tool | What it does | Where in the project |
 | --- | --- | --- |
-| Try Catch | перехватывает ошибку, даёт обработать | оба `Main` |
-| Catch BusinessRuleException / System.Exception | разные ветки на разные ошибки | только System.Exception |
-| Finally | выполняется всегда (закрыть ресурсы) | пустой блок |
-| Throw / Rethrow | создать ошибку / повторно выбросить пойманную | Throw в проверках |
-| Retry Scope | повторить действие при ошибке (или пока условие ложно) | три вызова сборщиков |
-| Continue On Error | игнорировать ошибку активности | только Create Folder |
-| Global Exception Handler | единый обработчик необработанных ошибок | не использовался |
+| Try Catch | catches an error and lets you handle it | both `Main` files |
+| Catch BusinessRuleException / System.Exception | different branches for different errors | only System.Exception |
+| Finally | always executes (release resources) | an empty block |
+| Throw / Rethrow | create an error / rethrow a caught one | Throw in the checks |
+| Retry Scope | repeat the action on error (or while a condition is false) | three calls of the scrapers |
+| Continue On Error | ignore an activity's error | only Create Folder |
+| Global Exception Handler | a single handler of unhandled errors | not used |
 
-Принцип: ловить ошибку там, где можно осмысленно отреагировать, иначе писать в журнал и пробрасывать (как в проекте).
+Principle: catch an error where you can react meaningfully, otherwise write it to the log and rethrow (as in the project).
 
-**Селекторы: как робот находит элементы.** Селектор — XML-строка, описывающая, как найти элемент в интерфейсе. Для веба, например: `<webctrl tag='BUTTON' class='btn' data-testid='category-load-more-button' />`.
+**Selectors: how the robot finds elements.** A selector is an XML string that describes how to find an element in the interface. For the web, for example: `<webctrl tag='BUTTON' class='btn' data-testid='category-load-more-button' />`.
 
-| Приём | Смысл |
+| Technique | Meaning |
 | --- | --- |
-| Атрибуты | чем больше стабильных (`id`, `data-testid`, `class`), тем надёжнее |
-| Подстановочные знаки `*` | часть значения может меняться: `aaname='Показати ще *'` |
-| Переменные в селекторе | `aaname='{{variable}}'`: динамический поиск |
-| Anchor (привязка) | найти элемент относительно другого, надёжного |
-| Режимы (в modern) | Strict (точный селектор), Fuzzy (нечёткий), Computer Vision (по изображению) |
-| Object Repository | селекторы хранятся отдельно от workflow и переиспользуются |
+| Attributes | the more stable ones (`id`, `data-testid`, `class`), the more reliable |
+| Wildcards `*` | part of the value may change: `aaname='Показати ще *'` |
+| Variables in a selector | `aaname='{{variable}}'`: dynamic search |
+| Anchor | find an element relative to another, reliable one |
+| Modes (in modern) | Strict (exact selector), Fuzzy, Computer Vision (by image) |
+| Object Repository | selectors are stored separately from workflows and reused |
 
-> **Ловушка.** Не опираться на динамические значения: текст с числами («Показати ще 24»), автогенерируемые `id`, позицию `idx`. Именно это сломало первую версию кнопки MOYO.
+> **Pitfall.** Do not rely on dynamic values: text with numbers ("Показати ще 24"), auto-generated `id`, the position `idx`. This is exactly what broke the first version of the MOYO button.
 
-**Данные и Excel.** DataTable — таблица в памяти, главный тип для табличных данных. List, Dictionary, Array — другие коллекции VB.NET и .NET. Workbook-активности Excel работают с файлом напрямую, Excel не нужен: подходят для кросс-платформы и серверов. Excel Process Scope с классическими активностями работает через установленный Excel и только на Windows. CSV, Read Text, Write Text — для простых файлов. Regex — поиск и очистка текста (в проекте: код `SM-`, цена, счётчик).
+**Data and Excel.** DataTable is an in-memory table, the main type for tabular data. List, Dictionary, Array are other VB.NET and .NET collections. Workbook Excel activities work with the file directly, Excel is not needed: suitable for cross-platform and servers. Excel Process Scope with classic activities works through an installed Excel and only on Windows. CSV, Read Text, Write Text are for simple files. Regex searches and cleans text (in the project: the `SM-` code, price, counter).
 
-**Отладка и качество.** Отладка: точки останова (Breakpoints), шаги Step Into/Over/Out, «Замедлить шаг» (Slow Step), подсветка элементов (Highlight), окно Locals, Call Stack. Журналирование: уровни Trace, Info, Warn, Error; писать значимые числа (как «заявлено / собрано»). Проверка проекта: окно «Список ошибок» и Workflow Analyzer (правила именования, неиспользуемые переменные и другие нарушения). Тесты: Test Cases и Test Suites в Orchestrator; в проекте пакет тестирования подключён, но тест-кейсов нет, проверка выполнена скриптом `expected.py` и ручным протоколом. Версионирование: Git. Практики: понятные имена, аннотации, небольшие workflow, без хардкода, секреты в Orchestrator (не в коде и не в Excel).
+**Debugging and quality.** Debugging: Breakpoints, Step Into/Over/Out, Slow Step, Highlight, the Locals window, Call Stack. Logging: levels Trace, Info, Warn, Error; log meaningful numbers (like "declared / collected"). Project validation: the Error list window and Workflow Analyzer (naming rules, unused variables and other violations). Tests: Test Cases and Test Suites in Orchestrator; in the project the testing package is connected, but there are no test cases, verification was done by the script `expected.py` and a manual protocol. Versioning: Git. Practices: clear names, annotations, small workflows, no hard-coding, secrets in Orchestrator (not in code or Excel).
 
-**Сопоставление с Python.**
+**Mapping to Python.**
 
 | UiPath | Python |
 | --- | --- |
 | DataTable | `pandas.DataFrame` |
-| Invoke Workflow File и аргументы | вызов функции с параметрами |
+| Invoke Workflow File and arguments | a function call with parameters |
 | Try Catch / Throw | `try` / `except` / `raise` |
-| Retry Scope | декоратор повторов (например, `tenacity`) |
-| Regex-активности и VB-выражения | `re` и list comprehensions |
-| Orchestrator Trigger | cron или планировщик |
-| Orchestrator Queue | очередь задач (Celery, RabbitMQ) |
-| Orchestrator Assets | переменные окружения и менеджер секретов |
+| Retry Scope | a retry decorator (for example, `tenacity`) |
+| Regex activities and VB expressions | `re` and list comprehensions |
+| Orchestrator Trigger | cron or a scheduler |
+| Orchestrator Queue | a task queue (Celery, RabbitMQ) |
+| Orchestrator Assets | environment variables and a secrets manager |
 
 </details>
 
-## 3. Архитектура решения
+## 3. Solution architecture
 
-### 3.1. Solution, два проекта и шесть XAML-файлов
+### 3.1. The Solution, two projects and six XAML files
 
-Это один UiPath **Solution** с двумя проектами, а не два независимых процесса: сначала запускается `SamsungScraping`, затем `SamsungComparison`. Проекты связаны только файлами Excel на диске.
+This is one UiPath **Solution** with two projects, not two independent processes: `SamsungScraping` runs first, then `SamsungComparison`. The projects are linked only by Excel files on disk.
 
 ```mermaid
 flowchart TD
-    SOL["Solution<br/>SamsungPriceAutomation"] --> P1["Проект 1: SamsungScraping<br/>сбор данных"]
-    SOL --> P2["Проект 2: SamsungComparison<br/>сравнение цен"]
-    P1 --> M1["Main.xaml<br/>оркестратор"]
-    P2 --> M2["Main.xaml<br/>все этапы в одном файле"]
+    SOL["Solution<br/>SamsungPriceAutomation"] --> P1["Project 1: SamsungScraping<br/>data collection"]
+    SOL --> P2["Project 2: SamsungComparison<br/>price comparison"]
+    P1 --> M1["Main.xaml<br/>orchestrator"]
+    P2 --> M2["Main.xaml<br/>all stages in one file"]
     M1 --> SC["Scrape_Comfy.xaml"]
     M1 --> SF["Scrape_Foxtrot.xaml"]
     M1 --> SM["Scrape_Moyo.xaml"]
-    SC --> COM["Common_ValidateAndSave.xaml<br/>общая проверка и запись Excel"]
+    SC --> COM["Common_ValidateAndSave.xaml<br/>shared check and Excel writer"]
     SF --> COM
     SM --> COM
 ```
 
-*Рис. 3.1. Solution, два проекта и шесть пользовательских XAML-файлов.*
+*Fig. 3.1. The Solution, two projects and six custom XAML files.*
 
-Что здесь важно:
+What matters here:
 
-* **Solution** (`SamsungPriceAutomation`) — «папка-контейнер» для нескольких проектов. Открывается файлом `.uipx`.
-* **Проект 1** (`SamsungScraping`) собирает данные. `Main.xaml` только запускает три файла по очереди (это оркестратор), а вся работа сайта лежит в `Scrape_*.xaml`.
-* **`Common_ValidateAndSave.xaml`** — общий кусок, который вызывают все три сборщика: проверка полноты данных и запись в Excel. Он написан один раз (принцип DRY, Don't Repeat Yourself).
-* **Проект 2** (`SamsungComparison`) весь в одном `Main.xaml`: проверка входных файлов, расчёт, запись двух файлов.
+* The **Solution** (`SamsungPriceAutomation`) is a "container folder" for several projects. It is opened with the `.uipx` file.
+* **Project 1** (`SamsungScraping`) collects data. `Main.xaml` only runs three files in turn (it is an orchestrator), and all the site-specific work lives in `Scrape_*.xaml`.
+* **`Common_ValidateAndSave.xaml`** is the shared piece called by all three scrapers: the data completeness check and the Excel write. It is written once (the DRY principle, Don't Repeat Yourself).
+* **Project 2** (`SamsungComparison`) lives entirely in one `Main.xaml`: input file checks, calculation, writing two files.
 
-> **Зачем это.** Если сайт изменил вёрстку, чинить нужно только его `Scrape_*.xaml`, и его можно запустить и отладить отдельно. Если нужно поправить проверку полноты, правка делается в одном месте, а не в трёх.
+> **Why.** If a site changes its layout, only its `Scrape_*.xaml` needs fixing, and it can be run and debugged separately. If the completeness check needs a fix, it is made in one place, not three.
 
-Всего в проекте **шесть** пользовательских XAML-файлов:
+The project has **six** custom XAML files in total:
 
 ```text
 SamsungScraping/
@@ -461,29 +461,36 @@ SamsungComparison/
 └── Main.xaml
 ```
 
-### 3.2. Как данные текут через решение
+### 3.2. How data flows through the solution
 
 ```mermaid
 flowchart TD
-    subgraph PROC1["ПРОЦЕСС 1: SamsungScraping"]
-        MOYO["MOYO<br/>moyo.ua"]
-        FOXTROT["Foxtrot<br/>foxtrot.com.ua"]
-        COMFY["COMFY<br/>comfy.ua"]
-        EXT["Extract Table Data<br/>все страницы и счётчик товаров на сайте"]
-        VAL["Common_ValidateAndSave<br/>полнота не менее 95%, ссылки уникальны"]
-        MOYO --> EXT
-        FOXTROT --> EXT
-        COMFY --> EXT
-        EXT --> VAL
+    subgraph PROC1["PROCESS 1: SamsungScraping"]
+        MAIN["Main.xaml<br/>Try Catch, three Retry Scopes:<br/>the scrapers run one after another"]
+        SC["Scrape_Comfy.xaml<br/>Extract Table Data over all pages<br/>and the site's product counter"]
+        SF["Scrape_Foxtrot.xaml<br/>Extract Table Data and the site counter,<br/>then Add Data Column «Наличие»"]
+        SM["Scrape_Moyo.xaml<br/>Extract Table Data and the site counter,<br/>then a filter of rows without a price<br/>and normalising «Наличие»"]
+        VC["Common_ValidateAndSave<br/>call 1: completeness at least 95%,<br/>links are unique"]
+        VF["Common_ValidateAndSave<br/>call 2"]
+        VM["Common_ValidateAndSave<br/>call 3"]
+        MAIN -- "1" --> SC
+        MAIN -- "2" --> SF
+        MAIN -- "3" --> SM
+        SC --> VC
+        SF --> VF
+        SM --> VM
     end
-    VAL --> XC["comfy.xlsx<br/>169 строк"]
-    VAL --> XF["foxtrot.xlsx<br/>109 строк"]
-    VAL --> XM["moyo.xlsx<br/>147 строк"]
-    subgraph PROC2["ПРОЦЕСС 2: SamsungComparison"]
-        CHK["Проверка входа:<br/>файлы есть, один запуск до 30 мин, колонки"]
-        MRG["Read ×3, Merge, dtAll<br/>425 строк"]
-        PASS["Проход 1: код, цена, наличие, приоритет<br/>Проход 2: в скольких магазинах, минимальная цена<br/>Проход 3: лидер, статус, основание"]
-        FLT["2 × Filter Data Table и самопроверки"]
+    COMFY["COMFY<br/>comfy.ua"] --> SC
+    FOXTROT["Foxtrot<br/>foxtrot.com.ua"] --> SF
+    MOYO["MOYO<br/>moyo.ua"] --> SM
+    VC --> XC["comfy.xlsx<br/>169 rows"]
+    VF --> XF["foxtrot.xlsx<br/>109 rows"]
+    VM --> XM["moyo.xlsx<br/>147 rows"]
+    subgraph PROC2["PROCESS 2: SamsungComparison"]
+        CHK["Input check:<br/>files exist, one run within 30 min, columns"]
+        MRG["Read ×3, Merge, dtAll<br/>425 rows"]
+        PASS["Pass 1: code, price, stock, priority<br/>Pass 2: in how many shops, minimum price<br/>Pass 3: leader, status, basis"]
+        FLT["2 × Filter Data Table and self-checks"]
         CHK --> MRG
         MRG --> PASS
         PASS --> FLT
@@ -491,79 +498,79 @@ flowchart TD
     XC --> CHK
     XF --> CHK
     XM --> CHK
-    FLT --> MIN["Минимальная стоимость.xlsx<br/>104 строки"]
-    FLT --> REST["Остальные записи.xlsx<br/>321 строка"]
+    FLT --> MIN["Минимальная стоимость.xlsx<br/>104 rows"]
+    FLT --> REST["Остальные записи.xlsx<br/>321 rows"]
 ```
 
-*Рис. 3.2. Сквозной поток данных: от сайтов до двух итоговых файлов.*
+*Fig. 3.2. End-to-end data flow: from the sites to the two result files. Every shop has its own scraper; the same file `Common_ValidateAndSave.xaml` is called three times, and each call writes its own xlsx.*
 
-Ключевая идея: **файлы Excel — «мост» между процессами.** Процесс 1 кладёт на диск три файла, процесс 2 их читает. Поэтому процессы не зависят друг от друга по коду и могут запускаться отдельно.
+The key idea: **Excel files are the "bridge" between the processes.** Process 1 puts three files on disk, process 2 reads them. So the processes do not depend on each other in code and can be run separately.
 
-Процесс 2 не делает три отдельных сравнения (COMFY с Foxtrot, COMFY с MOYO и так далее). Он объединяет данные в общую таблицу в памяти и применяет к каждой записи единые правила.
+Process 2 does not make three separate comparisons (COMFY with Foxtrot, COMFY with MOYO and so on). It merges the data into one in-memory table and applies the same rules to every record.
 
-### 3.3. Назначение файлов
+### 3.3. Purpose of the files
 
-| Файл | Назначение |
+| File | Purpose |
 | --- | --- |
-| `SamsungPriceAutomation.uipx` | точка открытия решения в UiPath Studio |
-| `SamsungScraping/Main.xaml` | управляет процессом сбора: проверка параметров, папка вывода, три вызова сборщиков с Retry Scope, Try Catch на весь процесс |
-| `SamsungScraping/Scrape_Comfy.xaml` | собирает данные COMFY |
-| `SamsungScraping/Scrape_Foxtrot.xaml` | собирает данные Foxtrot |
-| `SamsungScraping/Scrape_Moyo.xaml` | собирает данные MOYO |
-| `SamsungScraping/Common_ValidateAndSave.xaml` | проверяет полноту и сохраняет собранные данные в Excel |
-| `SamsungComparison/Main.xaml` | проверяет входные файлы, сопоставляет модели, формирует два отчёта |
+| `SamsungPriceAutomation.uipx` | the entry point for opening the solution in UiPath Studio |
+| `SamsungScraping/Main.xaml` | drives the scraping process: parameter check, output folder, three scraper calls with Retry Scope, Try Catch for the whole process |
+| `SamsungScraping/Scrape_Comfy.xaml` | collects COMFY data |
+| `SamsungScraping/Scrape_Foxtrot.xaml` | collects Foxtrot data |
+| `SamsungScraping/Scrape_Moyo.xaml` | collects MOYO data |
+| `SamsungScraping/Common_ValidateAndSave.xaml` | checks completeness and saves the collected data to Excel |
+| `SamsungComparison/Main.xaml` | checks the input files, matches models, builds the two reports |
 
-### 3.4. Главные проектные решения и их причины
+### 3.4. Main design decisions and their reasons
 
-| Решение | Причина |
+| Decision | Reason |
 | --- | --- |
-| Два проекта, а не один | сравнение перезапускается без повторного обхода сайтов |
-| Каждый магазин в своём файле | правка вёрстки одного сайта затрагивает только его файл; каждый сайт можно запускать отдельно; видна структура |
-| Параметры (URL, имя файла, папка, порог) в аргументах, а не в коде | нет «хардкода»: тот же код работает для любого сайта и любой папки |
-| Общая проверка и запись в `Common_ValidateAndSave` | без дублирования кода |
-| Полнота проверяется по счётчику, который показывает сам сайт | робот узнаёт, сколько товаров должно быть, и не сохраняет неполные данные |
-| Минимум ищется только среди товаров в наличии | цену товара, которого нет, нельзя считать настоящей минимальной |
-| Модели сопоставляются по заводскому коду `SM-…` | названия у магазинов разные, код включает модель, память, цвет и регион |
-| При равной цене побеждает порядок `comfy.ua` > `foxtrot.com.ua` > `moyo.ua` | нужен однозначный победитель; при этом в колонке «Магазины с мин. ценой» видны все магазины с такой ценой |
-| Самопроверки внутри процесса 2 | процесс сам останавливается, если сумма строк не сходится или недоступный товар попал в минимум |
-| Контрольный тест A–D | на реальных данных цены равны, и две ветки логики не срабатывают сами; их проверили на изменённых копиях файлов |
+| Two projects, not one | the comparison can be re-run without crawling the sites again |
+| Each shop in its own file | fixing one site's layout touches only its file; each site can be run separately; the structure is visible |
+| Scraper parameters (URL, file and sheet name, folder, threshold) are passed as arguments | there are no baked-in values inside `Scrape_*` and `Common_ValidateAndSave`: the same code works for any site and any folder. The values themselves are gathered in one place, `Main.xaml`; external configuration (Assets, `Config.xlsx`) does not exist yet |
+| Shared check and write in `Common_ValidateAndSave` | no code duplication |
+| Completeness is checked against the counter shown by the site itself | the robot learns how many items there should be and does not save incomplete data |
+| The minimum is searched only among in-stock items | the price of an item that is not available cannot be a real minimum |
+| Models are matched by the factory code `SM-…` | shop titles differ, the code includes model, memory, colour and region |
+| At an equal price the order `comfy.ua` > `foxtrot.com.ua` > `moyo.ua` decides | a single winner is needed; all shops with that price are still visible in the column "Магазины с мин. ценой" (shops with the minimum price) |
+| Self-checks inside process 2 | the process stops itself if the row sum does not add up or an unavailable item gets into the minimum |
+| Control test A–D | on real data prices are equal, so two branches of the logic do not fire by themselves; they were checked on edited copies of the files |
 
-## 4. Процесс 1: SamsungScraping
+## 4. Process 1: SamsungScraping
 
-Проект `SamsungScraping` открывает в Chrome раздел «Смартфоны Samsung» каждого магазина, читает счётчик товаров, который показывает сам сайт, извлекает таблицу товаров со всех страниц и сохраняет её в Excel. Он состоит из оркестратора `Main.xaml`, трёх сборщиков `Scrape_*.xaml` и общего workflow `Common_ValidateAndSave.xaml` (разбирается в [разделе 5](#5-проверка-полноты-и-запись-excel)).
+The `SamsungScraping` project opens the "Samsung smartphones" section of every shop in Chrome, reads the product counter that the site itself shows, extracts the product table from all pages and saves it to Excel. It consists of the `Main.xaml` orchestrator, three scrapers `Scrape_*.xaml` and the shared workflow `Common_ValidateAndSave.xaml` (analysed in [section 5](#5-completeness-check-and-excel-writing)).
 
-### 4.1. Оркестратор Main.xaml
+### 4.1. The Main.xaml orchestrator
 
-`Main.xaml` не собирает данные сам. Он управляет: готовит параметры, создаёт папку и по очереди запускает три сборщика с защитой от сбоев.
+`Main.xaml` does not collect data itself. It drives: prepares parameters, creates the folder and runs the three scrapers one after another with protection against failures.
 
 ```mermaid
 flowchart TD
-    TC["Try Catch<br/>весь процесс"] --> TRY["Try"]
+    TC["Try Catch<br/>the whole process"] --> TRY["Try"]
     TC --> CATCH["Catch System.Exception"]
     TRY --> A1["Assign: minCoverage = in_MinCoverage"]
-    A1 --> A2["Assign: outputFolder = если in_OutputFolder пуст,<br/>то Документы/UiPath/output"]
+    A1 --> A2["Assign: outputFolder = if in_OutputFolder is empty,<br/>then Documents/UiPath/output"]
     A2 --> CF["Create Folder<br/>ContinueOnError = Yes"]
-    CF --> R1["Retry Scope: 2 повтора, пауза 5 с<br/>Invoke Workflow File: Scrape_Comfy.xaml"]
+    CF --> R1["Retry Scope: 2 retries, 5 s pause<br/>Invoke Workflow File: Scrape_Comfy.xaml"]
     R1 --> R2["Retry Scope<br/>Invoke Workflow File: Scrape_Foxtrot.xaml"]
     R2 --> R3["Retry Scope<br/>Invoke Workflow File: Scrape_Moyo.xaml"]
     CATCH --> L1["Log Message, Error:<br/>Критическая ошибка процесса: …"]
     L1 --> TH["Throw New Exception:<br/>Ошибка сбора данных: …"]
 ```
 
-*Рис. 4.1. Структура `Main.xaml` процесса `SamsungScraping`.*
+*Fig. 4.1. Structure of `Main.xaml` of the `SamsungScraping` process.*
 
-Кроме блоков на схеме, Studio обернула Try в служебный Process Tracking Scope (трассировка выполнения). На логику он не влияет.
+Besides the blocks in the diagram, Studio wrapped the Try in a service Process Tracking Scope (execution tracing). It does not affect the logic. The log and exception texts are in Russian, as in the project.
 
-**Аргументы и переменные**
+**Arguments and variables**
 
-| Имя | Тип | Значение по умолчанию | Смысл |
+| Name | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `in_MinCoverage` | Double | `0.95` | минимальная доля собранных строк от заявленного на сайте |
-| `in_OutputFolder` | String | пусто | куда писать xlsx; пусто означает `Документы/UiPath/output` |
-| `minCoverage` | Double | | копия аргумента, передаётся сборщикам (переменная) |
-| `outputFolder` | String | | итоговая папка (переменная) |
+| `in_MinCoverage` | Double | `0.95` | the minimum share of the site-declared count that must be collected |
+| `in_OutputFolder` | String | empty | where to write the xlsx files; empty means `Documents/UiPath/output` |
+| `minCoverage` | Double | | a copy of the argument, passed to the scrapers (variable) |
+| `outputFolder` | String | | the final folder (variable) |
 
-Выражение для папки:
+The expression for the folder:
 
 ```vb
 If(String.IsNullOrWhiteSpace(in_OutputFolder),
@@ -571,13 +578,13 @@ If(String.IsNullOrWhiteSpace(in_OutputFolder),
    in_OutputFolder)
 ```
 
-Если аргумент пуст, берётся папка по умолчанию, одинаково работающая на любом компьютере и любой ОС. Если не пуст, используется переданный путь: так был сделан контрольный тест A–D на папке `output_test`.
+If the argument is empty, the default folder is used, which works the same on any computer and any OS. If it is not empty, the passed path is used: this is how the control test A–D was run on the `output_test` folder.
 
-> **Зачем это.** Раньше путь был вида `/Users/<имя>/Documents/UiPath/output/comfy.xlsx`: на другом компьютере он бы не работал. Это и называют хардкодом: значение «зашито» в код, и его нельзя поменять без правки сценария.
+> **Why.** The path used to look like `/Users/<name>/Documents/UiPath/output/comfy.xlsx`: it would not work on another computer. This is what hard-coding means: a value is "baked" into the code and cannot be changed without editing the scenario.
 
-**Три вызова сборщиков.** Каждый вызов выглядит одинаково, меняются только значения аргументов:
+**Three scraper calls.** Every call looks the same, only the argument values change:
 
-| Аргумент | COMFY | Foxtrot | MOYO |
+| Argument | COMFY | Foxtrot | MOYO |
 | --- | --- | --- | --- |
 | `in_SectionUrl` | `https://comfy.ua/smartfon/brand__samsung/` | `https://www.foxtrot.com.ua/uk/shop/mobilnye_telefony_samsung.html` | `https://www.moyo.ua/ua/telecommunication/smart/samsung/` |
 | `in_SheetName` | `Comfy` | `Foxtrot` | `Moyo` |
@@ -585,77 +592,77 @@ If(String.IsNullOrWhiteSpace(in_OutputFolder),
 | `in_OutputFolder` | `outputFolder` | `outputFolder` | `outputFolder` |
 | `in_MinCoverage` | `minCoverage` | `minCoverage` | `minCoverage` |
 
-> **Запомни.** Все «настройки» магазинов собраны в одном месте: в `Main`. Чтобы добавить четвёртый магазин, нужен ещё один файл `Scrape_…` и ещё один вызов с новыми значениями. Это значит, что список магазинов, URL, имена файлов и листов заданы в `Main.xaml`, а не читаются из внешней конфигурации.
+> **Remember.** All shop "settings" are gathered in one place: `Main`. To add a fourth shop you need one more `Scrape_…` file and one more call with new values. This means the list of shops, URLs, file names and sheet names are set in `Main.xaml`, not read from external configuration.
 
-**Retry Scope: повтор при сбое.** Retry Scope выполняет вложенное действие; если оно закончилось ошибкой, выполняет его снова, до заданного числа повторов, с паузой между попытками. В проекте: 2 повтора, пауза 5 секунд. Сбои бывают случайными (страница не успела загрузиться, сеть «моргнула»), второй заход часто проходит.
+**Retry Scope: retry on failure.** Retry Scope runs the nested action; if it ends with an error, it runs it again, up to the set number of retries, with a pause between attempts. In the project: 2 retries, 5 seconds pause. Failures are often random (the page did not finish loading, the network blinked), and the second attempt frequently succeeds.
 
-> **Ловушка.** Retry Scope реагирует только на исключение (ошибку). Если проверка лишь пишет предупреждение в журнал, повтора не будет и в файл попадёт неполный результат. Поэтому проверка полноты в `Common_ValidateAndSave` именно бросает ошибку (Throw), а не просто пишет Warn. Такая ситуация (пустой xlsx-файл с одним заголовком) действительно случалась в ходе работы.
+> **Pitfall.** Retry Scope reacts only to an exception (an error). If a check merely writes a warning to the log, there is no retry and an incomplete result lands in the file. That is why the completeness check in `Common_ValidateAndSave` throws an error (Throw) instead of just writing Warn. Exactly this situation (an empty xlsx file with one header row) did occur during development.
 
-Retry Scope повторяет весь файл `Scrape_*` целиком, включая открытие браузера. Поэтому в блоке браузера стоит «Открыть = If not open, Закрыть = Always»: каждая попытка начинается с чистой вкладки.
+Retry Scope repeats the whole `Scrape_*` file, including opening the browser. That is why the browser block has "Open = If not open, Close = Always": every attempt starts with a clean tab.
 
-**Try Catch: что происходит при окончательной ошибке**
+**Try Catch: what happens on a final error**
 
-1. Сбор любого сайта упал, повторы исчерпаны.
-2. Исключение «поднимается» до Try Catch в `Main`.
-3. Блок Catch пишет в журнал «Критическая ошибка процесса: …» (уровень Error).
-4. Затем `Throw New Exception("Ошибка сбора данных: …")` выбрасывает ошибку дальше, чтобы запуск считался неуспешным, а не «завершился тихо».
+1. Scraping of some site failed, retries are exhausted.
+2. The exception "rises" to the Try Catch in `Main`.
+3. The Catch block writes "Критическая ошибка процесса: …" (Critical process error) to the log (level Error).
+4. Then `Throw New Exception("Ошибка сбора данных: …")` throws the error further, so that the run counts as failed rather than "finished quietly".
 
-Шаблон «записать в журнал и пробросить дальше» — стандартная практика: ошибка не теряется и видна в логе.
+The pattern "write to the log and rethrow" is standard practice: the error is not lost and is visible in the log.
 
-**Если один сайт упал, следующие не запускаются.** `Main` работает по принципу fail-fast: после окончательной ошибки процесс останавливается. Это сознательное решение: процесс 2 требует, чтобы три файла были получены одним запуском. Уже записанные файлы остаются целыми, потому что проверка полноты не даёт записать неполные данные, а проблемный сайт можно перезапустить отдельно через его `Scrape_*.xaml`.
+**If one site fails, the next ones do not start.** `Main` follows the fail-fast principle: after a final error the process stops. This is a deliberate decision: process 2 requires the three files to come from one run. Files already written stay intact, because the completeness check does not let incomplete data be written, and the problematic site can be re-run separately through its `Scrape_*.xaml`.
 
-**Порядок действий в Try:** Assign (`minCoverage`) → Assign (`outputFolder`) → Create Folder (папка создаётся, если её нет; `ContinueOnError = Yes`, чтобы существующая папка не считалась ошибкой) → три Retry Scope.
+**Order of actions in Try:** Assign (`minCoverage`) → Assign (`outputFolder`) → Create Folder (the folder is created if it does not exist; `ContinueOnError = Yes` so that an existing folder is not treated as an error) → three Retry Scopes.
 
-> **Пример.** На новом компьютере папки `Документы/UiPath/output` нет. Create Folder создаёт её, и проект работает без ручной подготовки.
+> **Example.** On a new computer the folder `Documents/UiPath/output` does not exist. Create Folder creates it, and the project works without manual preparation.
 
-Итог раздела в трёх фразах:
+Summary of the section in three sentences:
 
-* `Main` только управляет: параметры, папка, три вызова.
-* Каждый вызов защищён Retry Scope, весь процесс — Try Catch с записью в журнал и пробросом ошибки.
-* Все значения, зависящие от магазина или компьютера, передаются аргументами, а не зашиты в код.
+* `Main` only drives: parameters, folder, three calls.
+* Each call is protected by Retry Scope, the whole process by Try Catch with logging and rethrowing the error.
+* All values that depend on the shop or the computer are passed as arguments and set in one place, `Main.xaml`; there are no baked-in values inside `Scrape_*` and `Common_ValidateAndSave`. External configuration does not exist yet.
 
-### 4.2. Что делает каждый Scrape_*
+### 4.2. What each Scrape_* does
 
-Три файла устроены одинаково. Различия только в селекторах (что именно кликать и читать) и в небольших «добавках» для Foxtrot и MOYO. Пунктирные стрелки на схеме показывают шаги, которые есть только у конкретного магазина.
+The three files are built the same way. The differences are only in the selectors (what exactly to click and read) and in small "add-ons" for Foxtrot and MOYO. The labels on the arrows show which path each shop takes: COMFY goes straight to the call of the shared workflow, Foxtrot through adding a column, MOYO through the filter and normalisation. A shop cannot skip its own steps: every shop follows only its own path.
 
 ```mermaid
 flowchart TD
-    CHK0["Если in_MinCoverage вне диапазона от 0 до 1: Throw"] --> BROWSER
-    subgraph BROWSER["Use Browser, Chrome: URL = in_SectionUrl, Открыть = If not open, Закрыть = Always"]
-        D["COMFY: Delay 5 с"] --> GT["Get Text: счётчик товаров на сайте → siteCountText"]
-        GT --> AS["Assign: siteCount = первое число из siteCountText<br/>если числа нет, то 0"]
-        AS --> EXT["Extract Table Data по всем страницам → ExtractedData<br/>колонки: Название, Ссылка Url, Цена, Наличие"]
-        EXT -. "только Foxtrot" .-> FX["Add Data Column «Наличие» = пусто"]
-        EXT -. "только MOYO" .-> MY["Warn-лог, убрать строки без цены,<br/>нормализовать «Наличие»"]
+    CHK0["If in_MinCoverage is outside the range 0 to 1: Throw"] --> BROWSER
+    subgraph BROWSER["Use Browser, Chrome: URL = in_SectionUrl, Open = If not open, Close = Always"]
+        D["COMFY: Delay 5 s"] --> GT["Get Text: product counter on the site → siteCountText"]
+        GT --> AS["Assign: siteCount = first number from siteCountText<br/>0 if there is no number"]
+        AS --> EXT["Extract Table Data over ALL pages → ExtractedData<br/>columns: Название, Ссылка Url, Цена, Наличие"]
+        EXT -- "Foxtrot" --> FX["Add Data Column «Наличие» = empty"]
+        EXT -- "MOYO" --> MY["Warn log, remove rows without price,<br/>normalise «Наличие»"]
     end
-    EXT --> INV
+    EXT -- "COMFY: no add-ons" --> INV
     FX --> INV
     MY --> INV
-    INV["Invoke Workflow File: Common_ValidateAndSave<br/>проверка полноты и запись xlsx"]
+    INV["Invoke Workflow File: Common_ValidateAndSave<br/>completeness check and xlsx write"]
 ```
 
-*Рис. 4.2. Последовательность внутри `Scrape_Comfy`, `Scrape_Foxtrot`, `Scrape_Moyo`.*
+*Fig. 4.2. The sequence inside `Scrape_Comfy`, `Scrape_Foxtrot`, `Scrape_Moyo`.*
 
-После блока браузера идёт вызов `Common_ValidateAndSave` ([раздел 5](#5-проверка-полноты-и-запись-excel)). Он стоит за пределами блока браузера: к этому моменту таблица уже лежит в переменной, и вкладка Chrome может закрыться.
+After the browser block comes the call of `Common_ValidateAndSave` ([section 5](#5-completeness-check-and-excel-writing)). It stands outside the browser block: by then the table is already in a variable, and the Chrome tab may close.
 
-В начале каждого `Scrape_*` стоит проверка параметра: если `in_MinCoverage <= 0` или `in_MinCoverage > 1`, выбрасывается `ArgumentException` с текстом «in_MinCoverage должен быть в диапазоне (0; 1], получено …». Та же проверка есть и в `Common_ValidateAndSave`: это небольшое оставшееся дублирование.
+At the start of every `Scrape_*` there is a parameter check: if `in_MinCoverage <= 0` or `in_MinCoverage > 1`, an `ArgumentException` is thrown with the text "in_MinCoverage должен быть в диапазоне (0; 1], получено …" (must be in the range (0; 1]). The same check exists in `Common_ValidateAndSave`: this is a small remaining duplication.
 
-**Аргументы `Scrape_*.xaml`:** `in_SectionUrl`, `in_SheetName`, `in_FileName`, `in_OutputFolder`, `in_MinCoverage`. Все — направления In. Дальше они передаются в `Common_ValidateAndSave` вместе со значениями, которые сборщик вычислил сам (`siteCountText`, `siteCount`, `ExtractedData`).
+**Arguments of `Scrape_*.xaml`:** `in_SectionUrl`, `in_SheetName`, `in_FileName`, `in_OutputFolder`, `in_MinCoverage`. All have direction In. Further they are passed to `Common_ValidateAndSave` together with the values the scraper computed itself (`siteCountText`, `siteCount`, `ExtractedData`).
 
-**Use Browser (на холсте «Chrome: …»).** Блок задаёт, в каком окне работают вложенные активности.
+**Use Browser (on the canvas "Chrome: …").** The block defines in which window the nested activities work.
 
-| Свойство | Значение | Зачем |
+| Property | Value | Why |
 | --- | --- | --- |
-| URL | `in_SectionUrl` | адрес раздела приходит аргументом, а не зашит |
-| Открыть (Open) | If not open | если нужная вкладка уже есть, используется она |
-| Закрыть (Close) | Always | после работы вкладка закрывается, и следующий сайт стартует с чистого листа |
-| Браузер | Chrome | единственный поддерживаемый в кросс-платформенном проекте |
+| URL | `in_SectionUrl` | the section address arrives as an argument, not baked in |
+| Open | If not open | if the needed tab already exists, it is used |
+| Close | Always | after the work the tab is closed, and the next site starts from a clean slate |
+| Browser | Chrome | the only one supported in a cross-platform project |
 
-> **Пример.** При добавлении Foxtrot в цепочку `Main` после COMFY возникала `TimeoutException` («Истекло время ожидания считывания данных» в Extract Table Data): вкладка Foxtrot ещё догружалась или была неактивна. Обсуждались паузы Delay и активация окна; в итоговых файлах каждый сайт работает в своей вкладке по схеме «открыть, если не открыта / закрыть всегда».
+> **Example.** When Foxtrot was added to the `Main` chain after COMFY, a `TimeoutException` ("Timed out waiting to read data" in Extract Table Data) occurred: the Foxtrot tab was still loading or inactive. Pauses with Delay and window activation were discussed; in the final files every site works in its own tab on the scheme "open if not open / close always".
 
-> **Ловушка.** Если по ошибке нажать Indicate на блоке браузера или обновить его превью, Studio может переключить его со «страницы» (селектор `<html title=… app='chrome.exe'>`) на «окно приложения» (`<wnd app='Google Chrome' …>`). Тогда будет ошибка «Указанный элемент не принадлежит целевому приложению/браузеру». Спасает Cmd+Z один-два раза, пока снова не появится строка URL.
+> **Pitfall.** If you accidentally press Indicate on the browser block or refresh its preview, Studio may switch it from "page" (selector `<html title=… app='chrome.exe'>`) to "application window" (`<wnd app='Google Chrome' …>`). Then you get the error "The specified element does not belong to the target application/browser". Cmd+Z once or twice helps until the URL line appears again.
 
-**Счётчик товаров: откуда робот знает, сколько должно быть.** Перед извлечением данных робот читает с самой страницы число «N товаров» (Get Text), а затем вытаскивает из текста первое число регулярным выражением:
+**The product counter: how the robot knows how many there should be.** Before extracting data the robot reads the "N товаров" (N items) number from the page itself (Get Text) and then pulls the first number out of the text with a regular expression:
 
 ```vb
 If(Regex.IsMatch(siteCountText, "\d+"),
@@ -663,372 +670,372 @@ If(Regex.IsMatch(siteCountText, "\d+"),
    0)
 ```
 
-Строку «169 товаров» это превращает в число 169. Если числа нет, получается 0, и позже `Common_ValidateAndSave` остановит процесс.
+This turns the string "169 товаров" into the number 169. If there is no number, the result is 0, and `Common_ValidateAndSave` will later stop the process.
 
-| Магазин | Где на странице счётчик (селектор) | Значение на 26.11 |
+| Shop | Where the counter is on the page (selector) | Value on 26.11 |
 | --- | --- | ---: |
 | COMFY | `<webctrl tag='SPAN' class='category-controls-desktop__pagination-info-total'>` | 169 |
 | Foxtrot | `<webctrl tag='STRONG' id='fitersProductsCount'>` | 109 |
-| MOYO | `<webctrl tag='DIV' class='catalog_head_descr js-catalog-descr'>` (нечёткий поиск, ожидание до 60 с) | 148 |
+| MOYO | `<webctrl tag='DIV' class='catalog_head_descr js-catalog-descr'>` (fuzzy search, waits up to 60 s) | 148 |
 
-> **Зачем это.** Раньше полноту проверяли глазами: «в мастере 112 строк, на сайте 112». Теперь число-эталон берёт сам робот, и сравнение происходит при каждом запуске. Если магазин добавит или уберёт товар, эталон изменится вместе с сайтом, и ничего править в коде не нужно.
+> **Why.** Completeness used to be checked by eye: "112 rows in the wizard, 112 on the site". Now the reference number is taken by the robot itself, and the comparison happens on every run. If a shop adds or removes a product, the reference changes together with the site, and nothing needs editing in the code.
 
-**Extract Table Data: как устроено извлечение.** Extract Table Data (в Studio «Скрапинг данных…») — активность-мастер: один раз показывается на странице пример строки таблицы (например, название и цена двух товаров), а робот сам находит остальные похожие строки и повторяет это на каждой странице. Внутри активности сохраняется описание колонок (имя, тип), шаблон строки (какие элементы страницы считать «строкой») и Next link — элемент, на который надо нажать, чтобы получить следующую порцию товаров. Это длинные XML-поля `ExtractDataSettings` и `ExtractMetadata`: их вручную не правят, это то, что записал мастер.
+**Extract Table Data: how the extraction works.** Extract Table Data (in Studio "Data scraping…") is a wizard activity: once you show an example table row on the page (for example, the name and price of two products), the robot finds the other similar rows itself and repeats this on every page. Inside the activity the description of columns (name, type), the row template (which page elements to treat as a "row") and the Next link are stored: the element to click to get the next portion of products. These are long XML fields `ExtractDataSettings` and `ExtractMetadata`: they are not edited by hand, they are what the wizard recorded.
 
-| Магазин | Колонки из мастера | Что добавлено кодом |
+| Shop | Columns from the wizard | What the code adds |
 | --- | --- | --- |
-| COMFY | Название, Ссылка Url, Цена, Наличие | «Ссылка на сайт» (в `Common`) |
-| Foxtrot | Название, Ссылка Url, Цена | «Наличие» = пусто (Add Data Column), затем «Ссылка на сайт» (в `Common`) |
-| MOYO | Название, Ссылка Url, Цена, Наличие | «Ссылка на сайт» (в `Common`) |
+| COMFY | Название, Ссылка Url, Цена, Наличие | "Ссылка на сайт" (in `Common`) |
+| Foxtrot | Название, Ссылка Url, Цена | "Наличие" = empty (Add Data Column), then "Ссылка на сайт" (in `Common`) |
+| MOYO | Название, Ссылка Url, Цена, Наличие | "Ссылка на сайт" (in `Common`) |
 
-У Foxtrot в листинге нет признака «нет в наличии», поэтому колонка «Наличие» создаётся пустой: тот же формат, что у остальных, чтобы процесс 2 читал все три файла одним кодом.
+Foxtrot's listing has no "out of stock" marker, so the "Наличие" column is created empty: the same format as the others, so that process 2 reads all three files with the same code.
 
-> **Запомни.** Порядок колонок одинаков во всех трёх файлах: Название, Ссылка Url, Цена, Наличие, Ссылка на сайт. Для Foxtrot порядок получается правильным только потому, что «Наличие» добавляется до вызова `Common`, а «Ссылка на сайт» внутри него.
+> **Remember.** The column order is the same in all three files: Название, Ссылка Url, Цена, Наличие, Ссылка на сайт. For Foxtrot the order comes out right only because "Наличие" is added before the call of `Common`, and "Ссылка на сайт" inside it.
 
-**Пагинация: три способа «показать больше».**
+**Pagination: three ways to "show more".**
 
-| Магазин | Как открываются следующие товары | Next link (селектор) |
+| Shop | How the next products are opened | Next link (selector) |
 | --- | --- | --- |
-| COMFY | нумерация страниц 1, 2, 3… и кнопка «Вперёд →» | `<webctrl tag='A' parentid='q-app' aaname=' Вперед → '>` |
-| Foxtrot | кнопка «Показати ще…», товары дозагружаются на той же странице | `<webctrl tag='SPAN' parentid='show-more-products'>` |
-| MOYO | кнопка «Показати ще 24» и нумерация | `<webctrl tag='BUTTON' type='' class='btn btn--yellow js-load-more-products' data-testid='category-load-more-button'>` |
+| COMFY | page numbers 1, 2, 3… and a "Forward →" button | `<webctrl tag='A' parentid='q-app' aaname=' Вперед → '>` |
+| Foxtrot | a "Показати ще…" (show more) button, products load on the same page | `<webctrl tag='SPAN' parentid='show-more-products'>` |
+| MOYO | a "Показати ще 24" button and page numbers | `<webctrl tag='BUTTON' type='' class='btn btn--yellow js-load-more-products' data-testid='category-load-more-button'>` |
 
-Активность нажимает Next link, пока тот есть на странице, и накапливает строки в одной таблице `ExtractedData`.
+The activity clicks the Next link while it is on the page and accumulates rows in one table `ExtractedData`.
 
-#### История про 144 строки на MOYO
+#### The story of 144 rows on MOYO
 
-В первом варианте в селекторе кнопки был зашит её текст «Показати ще 24» (поле `aaname`, фильтр «Текст» и «Привязка»). Перед седьмой подгрузкой текст на кнопке уже другой («ще 4»), робот не находил кнопку и останавливался: **144 строки вместо 148**. Причина установлена по скриншотам настроек кнопки и арифметике (6 × 24 = 144); заранее проверить её можно, вручную нажав «Показати ще 24» шесть раз и посмотрев, что написано на кнопке.
+In the first version the selector of the button had its text "Показати ще 24" baked in (field `aaname`, filter "Text" and "Anchor"). Before the seventh load the text on the button is already different ("ще 4"), the robot did not find the button and stopped: **144 rows instead of 148**. The cause was established from screenshots of the button settings and arithmetic (6 × 24 = 144); it can be checked in advance by manually pressing "Показати ще 24" six times and looking at what is written on the button.
 
-Решение: искать кнопку по признакам, которые не меняются: тег `BUTTON`, класс `btn btn--yellow js-load-more-products`, атрибут `data-testid='category-load-more-button'`. Привязка (anchor) в итоговом файле осталась, но описывает структуру (SPAN с классом `btn_text`) без текста.
+The solution: look for the button by attributes that do not change: tag `BUTTON`, class `btn btn--yellow js-load-more-products`, attribute `data-testid='category-load-more-button'`. The anchor in the final file stayed, but it describes the structure (a SPAN with the class `btn_text`) without text.
 
-> **Запомни.** Общий принцип: кнопку перехода искать по стабильным признакам (тег, класс, `data-testid`), а не по тексту, в котором есть число.
+> **Remember.** General principle: look for the navigation button by stable attributes (tag, class, `data-testid`), not by text that contains a number.
 
-**Особенности MOYO.** На странице MOYO у карточки есть цветные кружки-ссылки на другие цвета этого же телефона. Мастер принимает их за строки таблицы. В результате «сырых» строк получилось **258**: настоящие товары плюс кружки (у кружков название вроде «Білий», «Голубий», а цены нет). Что делает `Scrape_Moyo` после Extract Table Data:
+**MOYO specifics.** On the MOYO page every card has coloured circle links to the other colours of the same phone. The wizard takes them for table rows. As a result the number of "raw" rows was **258**: real products plus circles (the circles have names like "Білий", "Голубий" and no price). What `Scrape_Moyo` does after Extract Table Data:
 
-1. **Предупреждение в журнал.** Warn-сообщение: сколько сырых строк и сколько без цены, со списком названий и ссылок. Без него при сборе 258 строк в журнале увидели бы «собрано 147» и не поняли, куда делись остальные.
-2. **Фильтр по цене.** Остаются строки с непустой ценой: `ExtractedData.AsEnumerable().Where(Function(r) r("Цена").ToString().Trim() <> "").CopyToDataTable()`. Результат: 258 − 111 = 147 строк.
-3. **Нормализация «Наличие».** Мастер собирает в эту колонку лишний текст (цену, кешбэк). Цикл For Each Row оставляет только два значения: `If(CurrentRow("Наличие").ToString().Contains("закінчився"), "Товар закінчився", "")`. Результат: пусто — в наличии, «Товар закінчився» — нет.
+1. **A warning to the log.** A Warn message: how many raw rows and how many without price, with a list of names and links. Without it, with 258 rows collected, the log would show "collected 147" and it would be unclear where the rest went.
+2. **A price filter.** Rows with a non-empty price remain: `ExtractedData.AsEnumerable().Where(Function(r) r("Цена").ToString().Trim() <> "").CopyToDataTable()`. Result: 258 − 111 = 147 rows.
+3. **Normalising "Наличие".** The wizard collects extra text into this column (price, cashback). A For Each Row loop keeps only two values: `If(CurrentRow("Наличие").ToString().Contains("закінчився"), "Товар закінчився", "")`. Result: empty means in stock, "Товар закінчився" means out of stock.
 
-Почему на сайте заявлено 148, а в файле 147: среди 111 отброшенных строк почти все цветные кружки; по ранним запускам среди них была старая модель Galaxy Ace 3 без цены и без кода. Точное соответствие «одна позиция = эта карточка» в журнале не фиксировалось. Без цены карточка не может участвовать в сравнении.
+Why the site declares 148 but the file has 147: among the 111 dropped rows almost all are colour circles; in early runs there was also an old model, Galaxy Ace 3, without a price and without a code. The exact correspondence "one item = this card" was not recorded in the log. Without a price a card cannot take part in the comparison.
 
-> **Ловушка.** У `CopyToDataTable()` при пустой выборке (если бы не нашлось ни одной строки с ценой) будет малопонятная ошибка. На практике до этого не доходит, потому что дальше проверка полноты всё равно остановит процесс.
+> **Pitfall.** `CopyToDataTable()` on an empty selection (if not a single row with a price were found) gives an obscure error. In practice it does not come to that, because the completeness check later stops the process anyway.
 
-**Особенности COMFY и Foxtrot.**
+**COMFY and Foxtrot specifics.**
 
-* **COMFY.** Перед чтением счётчика стоит `Delay 00:00:05`: пауза добавлена, чтобы страница успевала полностью прогрузиться. В названиях везде есть код `SM-…`. Часть карточек помечена «Товар закончился» (54 из 169).
-* **Foxtrot.** В 24 названиях код стоит дважды: сначала короткий (`SM-S942B`), затем полный в скобках (`SM-S942BZKGEUC`). Поэтому процесс 2 берёт последнее вхождение. У одной карточки (Galaxy A57 8/128 Lilac) кода нет вообще.
-* **MOYO.** 8 товаров «Refurbished» (восстановленные) без кода `SM-…`.
+* **COMFY.** Before reading the counter there is `Delay 00:00:05`: the pause was added so that the page has time to load fully. All titles contain an `SM-…` code. Part of the cards are marked "Товар закончился" (out of stock; 54 of 169).
+* **Foxtrot.** In 24 titles the code appears twice: first a short one (`SM-S942B`), then the full one in brackets (`SM-S942BZKGEUC`). That is why process 2 takes the last occurrence. One card (Galaxy A57 8/128 Lilac) has no code at all.
+* **MOYO.** 8 "Refurbished" items without an `SM-…` code.
 
 <details>
-<summary>Как строился мастер Extract Table Data (для нового магазина)</summary>
+<summary>How the Extract Table Data wizard was built (for a new shop)</summary>
 
-1. Открыть первую страницу раздела в Chrome (не `?page=3`) и нажать Indicate на активности.
-2. Кликнуть по названию первого товара, потом второго: мастер сам найдёт остальные. Дать колонкам имена (Название, Цена).
-3. Для ссылки включить извлечение атрибута `href` (колонка «Ссылка Url»).
-4. Настроить Next link: в мастере «Configure» указать кнопку «Далее / Показать ещё». Должна появиться пометка, что извлекаются все страницы.
-5. Нажать «Предварительный просмотр» (он идёт дольше обычного) и сверить число строк с числом на сайте.
-6. Сохранить. В Properties проверить, что Extracted data указывает на `ExtractedData`.
+1. Open the first page of the section in Chrome (not `?page=3`) and press Indicate on the activity.
+2. Click the name of the first product, then the second: the wizard finds the rest itself. Give the columns names (Название, Цена).
+3. For the link, enable extraction of the `href` attribute (the column "Ссылка Url").
+4. Set up the Next link: in the "Configure" wizard point at the "Next / Show more" button. A note should appear saying that all pages are extracted.
+5. Press "Preview" (it takes longer than usual) and compare the number of rows with the number on the site.
+6. Save. In Properties check that Extracted data points to `ExtractedData`.
 
-> **Ловушка.** Если в мастере 42 строки при 112 на сайте, не настроена кнопка «Далее». Если мастер «перехватывает» клики при прокрутке, нажать F2 (пауза выбора), прокрутить, снова F2. Осторожно: после паузы клики по ссылкам срабатывают, и Chrome уйдёт на страницу товара; тогда «Отмена», обновить страницу Cmd+R и начать мастер заново. Сообщение «Не удалось определить шаблон, укажите другой элемент образца» означает, что образец выбран у карточки с другой разметкой (например, у старой модели без цены): выбрать другой образец. Rozetka пробовали и отложили; третьим магазином стал MOYO.
+> **Pitfall.** If the wizard shows 42 rows with 112 on the site, the "Next" button is not set up. If the wizard "intercepts" clicks while scrolling, press F2 (selection pause), scroll, press F2 again. Careful: after the pause clicks on links work, and Chrome will go to the product page; then "Cancel", refresh the page with Cmd+R and start the wizard again. The message "Could not determine the template, specify another sample element" means that the sample is chosen at a card with different markup (for example, an old model without a price): pick another sample. Rozetka was tried and set aside; the third shop became MOYO.
 
 </details>
 
-Итог раздела: каждый сайт — открыть → прочитать эталонный счётчик → извлечь все страницы → (добавки) → передать в `Common`. Селекторы кнопки «Далее» должны опираться на стабильные признаки. Особенности сайтов обрабатываются внутри своего `Scrape_*`, общая логика вынесена наружу.
+Summary of the section: for each site, open → read the reference counter → extract all pages → (add-ons) → pass to `Common`. Selectors of the "Next" button should rely on stable attributes. Site specifics are handled inside its own `Scrape_*`, the common logic is moved out.
 
-## 5. Проверка полноты и запись Excel
+## 5. Completeness check and Excel writing
 
-`Common_ValidateAndSave.xaml` — самый «умный» кусок процесса 1. Он решает два вопроса: можно ли доверять собранным данным и как безопасно записать их в Excel. Его вызывает каждый из трёх сборщиков.
+`Common_ValidateAndSave.xaml` is the "smartest" piece of process 1. It answers two questions: can the collected data be trusted, and how to write it to Excel safely. It is called by each of the three scrapers.
 
-### 5.1. Входы
+### 5.1. Inputs
 
-`Common_ValidateAndSave` получает 8 аргументов (см. также рис. 2.1 в [разделе 2](#25-переменные-и-аргументы)):
+`Common_ValidateAndSave` receives 8 arguments (see also Fig. 2.1 in [section 2](#25-variables-and-arguments)):
 
-| Аргумент | Тип | Направление | Откуда |
+| Argument | Type | Direction | Where from |
 | --- | --- | --- | --- |
-| `in_MinCoverage` | Double | In | `Main` через `Scrape_*` |
+| `in_MinCoverage` | Double | In | `Main` via `Scrape_*` |
 | `in_SheetName` | String | In | `Main` |
 | `in_OutputFolder` | String | In | `Main` |
 | `in_FileName` | String | In | `Main` |
 | `in_SectionUrl` | String | In | `Main` |
-| `siteCountText` | String | In | Get Text в `Scrape_*` |
-| `siteCount` | Int32 | In | результат регулярного выражения |
-| `ExtractedData` | DataTable | InOut | результат Extract Table Data |
+| `siteCountText` | String | In | Get Text in `Scrape_*` |
+| `siteCount` | Int32 | In | the regular expression result |
+| `ExtractedData` | DataTable | InOut | the Extract Table Data result |
 
-### 5.2. Алгоритм по шагам
+### 5.2. The algorithm step by step
 
 ```mermaid
 flowchart TD
-    S["Вход: 8 аргументов"] --> P{"in_MinCoverage в диапазоне<br/>от 0 до 1?"}
-    P -- "нет" --> E1["Throw ArgumentException"]
-    P -- "да" --> L["Log: Магазин, заявлено на сайте, собрано"]
-    L --> C["Add Data Column «Ссылка на сайт»<br/>главная страница магазина"]
+    S["Input: 8 arguments"] --> P{"in_MinCoverage in the range<br/>0 to 1?"}
+    P -- "no" --> E1["Throw ArgumentException"]
+    P -- "yes" --> L["Log: shop, declared on the site, collected"]
+    L --> C["Add Data Column «Ссылка на сайт»<br/>the shop's home page"]
     C --> Z{"siteCount = 0?"}
-    Z -- "да" --> E2["Warn и Throw:<br/>счётчик товаров на сайте не прочитан"]
-    Z -- "нет" --> Q{"Таблица есть, строки есть, ссылки уникальны,<br/>строк не меньше Floor(siteCount × in_MinCoverage)?"}
-    Q -- "да" --> W["Create New Workbook, режим Replace,<br/>и Write Range Workbook в папка/имя_файла"]
-    Q -- "нет" --> E3["Throw: собрано N строк, на сайте заявлено M<br/>файл не создаётся и не перезаписывается"]
+    Z -- "yes" --> E2["Warn and Throw:<br/>the product counter on the site was not read"]
+    Z -- "no" --> Q{"Table exists, has rows, links are unique,<br/>rows at least Floor(siteCount × in_MinCoverage)?"}
+    Q -- "yes" --> W["Create New Workbook, mode Replace,<br/>and Write Range Workbook to folder/file_name"]
+    Q -- "no" --> E3["Throw: collected N rows, the site declares M<br/>the file is not created and not overwritten"]
 ```
 
-*Рис. 5.1. Что происходит внутри `Common_ValidateAndSave`.*
+*Fig. 5.1. What happens inside `Common_ValidateAndSave`.*
 
-1. **Проверить параметр.** Если `in_MinCoverage <= 0` или `> 1`, бросить `ArgumentException`: порог должен быть долей от 0 до 1.
-2. **Записать итог в журнал:** `Магазин: comfy.xlsx | заявлено на сайте: 169 | собрано: 169`.
-3. **Добавить колонку «Ссылка на сайт»** со значением главной страницы: `New System.Uri(in_SectionUrl).GetLeftPart(System.UriPartial.Authority)`. Из `https://comfy.ua/smartfon/brand__samsung/` получается `https://comfy.ua`; из адреса Foxtrot `https://www.foxtrot.com.ua`; для MOYO `https://www.moyo.ua`.
-4. **Если `siteCount = 0`:** записать Warn и бросить ошибку «счётчик товаров на сайте не прочитан». Без эталона полноту проверить нельзя.
-5. **Главная проверка.** Данные считаются годными, если выполняются все четыре условия:
+1. **Check the parameter.** If `in_MinCoverage <= 0` or `> 1`, throw `ArgumentException`: the threshold must be a share between 0 and 1.
+2. **Write the result to the log:** `Магазин: comfy.xlsx | заявлено на сайте: 169 | собрано: 169` (shop | declared on the site | collected).
+3. **Add the column "Ссылка на сайт"** with the home page value: `New System.Uri(in_SectionUrl).GetLeftPart(System.UriPartial.Authority)`. From `https://comfy.ua/smartfon/brand__samsung/` you get `https://comfy.ua`; from the Foxtrot address `https://www.foxtrot.com.ua`; for MOYO `https://www.moyo.ua`.
+4. **If `siteCount = 0`:** write a Warn and throw the error "the product counter on the site was not read". Without a reference, completeness cannot be checked.
+5. **The main check.** The data is considered good if all four conditions hold:
 
-| Условие | Выражение | Что ловит |
+| Condition | Expression | What it catches |
 | --- | --- | --- |
-| Таблица существует | `ExtractedData IsNot Nothing` | активность вообще не вернула данных |
-| Есть строки | `ExtractedData.Rows.Count > 0` | пустая страница |
-| Нет дублей | `DefaultView.ToTable(True, "Ссылка Url").Rows.Count = Rows.Count` | пагинация зациклилась или строки задвоились |
-| Достаточная полнота | `Rows.Count >= CInt(Math.Floor(siteCount * in_MinCoverage))` | сбор оборвался |
+| The table exists | `ExtractedData IsNot Nothing` | the activity returned no data at all |
+| There are rows | `ExtractedData.Rows.Count > 0` | an empty page |
+| No duplicates | `DefaultView.ToTable(True, "Ссылка Url").Rows.Count = Rows.Count` | pagination looped or rows got doubled |
+| Sufficient completeness | `Rows.Count >= CInt(Math.Floor(siteCount * in_MinCoverage))` | the scraping broke off |
 
-6. **Ветка «годно»:** Create New Workbook (режим Replace) и Write Range Workbook в `папка\имя_файла`.
-7. **Ветка «негодно»:** Throw с текстом вида `moyo.xlsx: собрано 144 строк, на сайте заявлено 148`. Файл не создаётся и не перезаписывается.
+6. **The "good" branch:** Create New Workbook (mode Replace) and Write Range Workbook to `folder\file_name`.
+7. **The "bad" branch:** Throw with a text like `moyo.xlsx: собрано 144 строк, на сайте заявлено 148` (collected 144 rows, the site declares 148). The file is not created and not overwritten.
 
-### 5.3. Сценарии
+### 5.3. Scenarios
 
-| Ситуация | `siteCount` | Собрано | Порог (Floor ×0,95) | Результат |
+| Situation | `siteCount` | Collected | Threshold (Floor ×0.95) | Result |
 | --- | ---: | ---: | ---: | --- |
-| COMFY, всё хорошо | 169 | 169 | 160 | запись |
-| MOYO после фильтра | 148 | 147 | 140 | запись (147 ≥ 140) |
-| Foxtrot | 109 | 109 | 103 | запись |
-| Сбой пагинации на MOYO (было) | 148 | 144 | 140 | запись (144 ≥ 140), но данные неполные! |
-| Сбор оборвался | 148 | 100 | 140 | Throw, файл не меняется |
-| Счётчик не прочитан | 0 | любое | | Throw |
+| COMFY, all fine | 169 | 169 | 160 | write |
+| MOYO after the filter | 148 | 147 | 140 | write (147 ≥ 140) |
+| Foxtrot | 109 | 109 | 103 | write |
+| MOYO pagination failure (was) | 148 | 144 | 140 | write (144 ≥ 140), but the data is incomplete! |
+| The scraping broke off | 148 | 100 | 140 | Throw, the file is unchanged |
+| Counter not read | 0 | any | | Throw |
 
-> **Ловушка.** Допуск 5 % не заметил бы старую ошибку MOYO с 144 строками (144 ≥ 140). Ту ошибку нашли сравнением с заявленным числом и исправили в селекторе. Допуск нужен для оправданных мелких расхождений (как 148 → 147 из-за карточки без цены) и защищает от крупных обрывов, но **не гарантирует полноту каталога**. На вопрос «почему 95 %, а не 100 %» ответ честный: 100 % нельзя, потому что на MOYO одна карточка без цены законно не попадает в файл. Порог — это параметр `in_MinCoverage`, а не число в коде: его можно ужесточить до `1.0` в одном месте.
+> **Pitfall.** The 5 % tolerance would not have noticed the old MOYO error with 144 rows (144 ≥ 140). That error was found by comparing with the declared number and fixed in the selector. The tolerance is needed for justified small differences (such as 148 → 147 because of a card without a price) and protects against big breaks, but it **does not guarantee a complete catalogue**. The honest answer to "why 95 % and not 100 %": 100 % is impossible, because on MOYO one card without a price legitimately does not get into the file. The threshold is the parameter `in_MinCoverage`, not a number in code: it can be tightened to `1.0` in one place.
 
-Для MOYO: `148 × 0,95 = 140,6`, округление вниз даёт 140. Результат с 144 строками прошёл бы проверку, поэтому допуск не заменяет сверки с заявленным числом.
+For MOYO: `148 × 0.95 = 140.6`, rounding down gives 140. A result with 144 rows would pass the check, so the tolerance does not replace comparison with the declared number.
 
-### 5.4. Почему здесь именно Throw, а не Warn
+### 5.4. Why Throw and not Warn here
 
-* Retry Scope в `Main` срабатывает только на исключение. Предупреждение в журнале повторного запуска не вызовет.
-* Исключение пролетает до Try Catch, процесс честно завершается с ошибкой, а в папке `output` остаётся последний хороший файл, а не битый.
-* Раньше проверка писала лишь Warn, и в одном запуске остался пустой файл `comfy_….xlsx` с одним заголовком. Это и привело к переделке.
+* Retry Scope in `Main` fires only on an exception. A warning in the log will not trigger a retry.
+* The exception flies up to the Try Catch, the process honestly ends with an error, and the `output` folder keeps the last good file, not a broken one.
+* Earlier the check only wrote Warn, and in one run an empty file `comfy_….xlsx` with one header row remained. That is what led to the rework.
 
-### 5.5. Запись в Excel: Create New Workbook и Write Range Workbook
+### 5.5. Writing to Excel: Create New Workbook and Write Range Workbook
 
-Эта пара активностей создаёт корректный `.xlsx` с одним нужным листом. Другие способы пробовали, и они не подошли:
+This pair of activities creates a valid `.xlsx` with exactly the needed sheet. Other ways were tried and did not fit:
 
-| Попытка | Результат | Вывод |
+| Attempt | Result | Conclusion |
 | --- | --- | --- |
-| Write Range Workbook сразу в новый файл | `FileNotFoundException`: файла нет | файл должен существовать |
-| Create File перед записью | `FileFormatException`: Archive file cannot be size 0 | `.xlsx` — это ZIP-архив, пустой файл 0 байт не годится |
-| Copy File: скопировать `comfy.xlsx` под новым именем | работает, но в файле остаётся лишний лист «Comfy» с чужими данными | не годится для сдачи |
-| Delete Sheet | в списке оказалась активность для Google Таблиц (GSuite) | для локального файла не подходит; пакет GSuite потом удалён из проекта |
+| Write Range Workbook straight into a new file | `FileNotFoundException`: no such file | the file must exist |
+| Create File before writing | `FileFormatException`: Archive file cannot be size 0 | `.xlsx` is a ZIP archive, an empty 0-byte file does not work |
+| Copy File: copy `comfy.xlsx` under a new name | works, but the file keeps an extra sheet "Comfy" with foreign data | not suitable for delivery |
+| Delete Sheet | the list offered an activity for Google Sheets (GSuite) | not for a local file; the GSuite package was later removed from the project |
 
-Важные детали:
+Important details:
 
-* Имена листа в Create New Workbook и Write Range Workbook должны совпадать, иначе в файле окажется два листа. Здесь оба берутся из `in_SheetName`.
-* Файл в Write Range задаётся ресурсом: `LocalResource.FromPath(Path.Combine(in_OutputFolder, in_FileName))`. В активностях Excel есть два взаимоисключающих поля: «Книга» (Workbook), которое принимает уже открытую книгу, и «File» (ресурс-путь). Путь вписывается в File; если подставить LocalResource в «Книгу», будет ошибка «Option Strict On не разрешает неявные преобразования ILocalResource к Workbook».
-* Перед запуском файлы не должны быть открыты в Excel или Numbers.
-* Режим Replace: повторный запуск заменяет старый файл, а не дописывает в него.
+* The sheet names in Create New Workbook and Write Range Workbook must match, otherwise the file ends up with two sheets. Here both come from `in_SheetName`.
+* The file in Write Range is set as a resource: `LocalResource.FromPath(Path.Combine(in_OutputFolder, in_FileName))`. The Excel activities have two mutually exclusive fields: "Workbook", which accepts an already open workbook, and "File" (a path resource). The path goes into File; if you put a LocalResource into "Workbook", you get the error "Option Strict On disallows implicit conversions from ILocalResource to Workbook".
+* Before a run the files must not be open in Excel or Numbers.
+* Mode Replace: a re-run replaces the old file instead of appending to it.
 
-### 5.6. Что приходит в Excel (пример строки)
+### 5.6. What goes into Excel (a sample row)
 
 | Название | Ссылка Url | Цена | Наличие | Ссылка на сайт |
 | --- | --- | --- | --- | --- |
 | Смартфон Samsung Galaxy A17 8/256Gb Black (SM-A175FZKEEUC) | `https://www.moyo.ua/ua/smartfon_samsung_galaxy_a17_8_256gb_black_sm-a175fzkeeuc_/658671.html` | 13 999 ₴ | | `https://www.moyo.ua` |
 
-В цене у MOYO стоит неразрывный пробел (`13\xa0999 ₴`). Это не проблема: процесс 2 вычищает из цены всё, кроме цифр.
+MOYO's price contains a non-breaking space (`13\xa0999 ₴`). That is not a problem: process 2 strips everything except digits from the price.
 
-Итог раздела: проверка идёт в порядке «параметр → журнал → колонка → эталон → четыре условия». Хорошо: Create New Workbook + Write Range. Плохо: Warn вместо Throw. Все параметры приходят снаружи, внутри нет ни одного зашитого магазина.
+Summary of the section: the check goes in the order "parameter → log → column → reference → four conditions". Good: Create New Workbook + Write Range. Bad: Warn instead of Throw. All parameters come from outside, and inside there is not a single hard-coded shop.
 
-## 6. Структура данных (DataTable)
+## 6. Data structure (DataTable)
 
-Все данные в проекте живут в таблицах `DataTable`: сначала это таблица одного магазина (`ExtractedData` в процессе 1), затем три таблицы и одна общая (`dtAll`) в процессе 2.
+All data in the project lives in `DataTable` tables: first the table of one shop (`ExtractedData` in process 1), then three tables and one common table (`dtAll`) in process 2.
 
-### 6.1. Входные данные процесса 2: пять колонок
+### 6.1. Input data of process 2: five columns
 
-После сбора каждый магазин даёт таблицу с одинаковой структурой. Листы называются `Comfy`, `Foxtrot`, `Moyo`.
+After scraping each shop gives a table with the same structure. The sheets are named `Comfy`, `Foxtrot`, `Moyo`.
 
-| Колонка | Для чего используется |
+| Column | What it is used for |
 | --- | --- |
-| `Название` | извлечение кода модели и отображение товара |
-| `Ссылка Url` | переход к конкретной карточке товара |
-| `Цена` | расчёт стоимости (в файле это текст вида `57 199 ₴`) |
-| `Наличие` | проверка доступности |
-| `Ссылка на сайт` | определение магазина по домену |
+| `Название` (title) | extracting the model code and displaying the product |
+| `Ссылка Url` (product link) | going to the specific product card |
+| `Цена` (price) | cost calculation (in the file it is text like `57 199 ₴`) |
+| `Наличие` (availability) | availability check |
+| `Ссылка на сайт` (site link) | determining the shop by its domain |
 
-Последняя колонка особенно важна: на её основе процесс 2 определяет магазин. Домен нормализуется: из адреса берётся `Host` и удаляется начальное `www.`.
+The last column is especially important: process 2 uses it to determine the shop. The domain is normalised: the `Host` is taken from the address and the leading `www.` is removed.
 
-| Ссылка на сайт | Магазин в таблице |
+| Site link | Shop in the table |
 | --- | --- |
 | `https://comfy.ua` | `comfy.ua` |
 | `https://www.foxtrot.com.ua` | `foxtrot.com.ua` |
 | `https://www.moyo.ua` | `moyo.ua` |
 
-Это значение затем сравнивается со списком `in_PriorityList`, чтобы получить приоритет магазина.
+This value is then compared with the list `in_PriorityList` to get the shop priority.
 
-### 6.2. Как определяется наличие товара
+### 6.2. How product availability is determined
 
-Правило одно и очень короткое:
+The rule is single and very short:
 
 ```text
-Если колонка «Наличие» пуста  И  цена больше 0,
-то товар считается доступным.
-Если в «Наличии» есть любой текст, товар недоступен.
+If the "Наличие" column is empty AND the price is greater than 0,
+the product is considered available.
+If "Наличие" contains any text, the product is unavailable.
 ```
 
-Это возможно потому, что процесс 1 приводит наличие всех магазинов к общему виду: пусто означает «есть».
+This is possible because process 1 brings the availability of all shops to a common form: empty means "in stock".
 
-| Магазин | Что записывается в «Наличие» | Пусто (в наличии) | С текстом (нет) |
+| Shop | What is written in "Наличие" | Empty (in stock) | With text (not available) |
 | --- | --- | ---: | ---: |
-| COMFY | пусто — доступен; `Товар закончился` — отсутствует | 115 | 54 |
-| Foxtrot | поле пустое у всех 109 записей | 109 | 0 |
-| MOYO | пусто — доступен; `Товар закінчився` — отсутствует | 103 | 44 |
+| COMFY | empty: available; `Товар закончился`: out of stock | 115 | 54 |
+| Foxtrot | the field is empty in all 109 records | 109 | 0 |
+| MOYO | empty: available; `Товар закінчився`: out of stock | 103 | 44 |
 
-Числа в таблице посчитаны по закоммиченным файлам из [`results/2026-11-26`](results/2026-11-26).
+The numbers in the table are computed from the committed files in [`results/2026-11-26`](results/2026-11-26).
 
-> **Ключевой риск: Foxtrot.** В листинге Foxtrot используемый сборщик не получает надёжный признак наличия. Поэтому все 109 позиций Foxtrot считаются доступными. Это допущение реализации, а не подтверждение фактического наличия на складе. От него зависят 6 моделей, где минимум у Foxtrot.
+> **The key risk: Foxtrot.** In Foxtrot's listing the scraper used does not get a reliable availability marker. So all 109 Foxtrot items are treated as available. This is an implementation assumption, not a confirmation of real stock. 6 models where the minimum belongs to Foxtrot depend on it.
 
-### 6.3. Служебные колонки: рабочая таблица `dtAll`
+### 6.3. Service columns: the working table `dtAll`
 
-Сразу после слияния трёх файлов (425 строк) в `dtAll` через Add Data Column добавляются **13 служебных колонок**. Их заполняют три прохода по строкам ([раздел 9](#9-алгоритм-сравнения-три-прохода)):
+Right after the three files are merged (425 rows), **13 service columns** are added to `dtAll` through Add Data Column. They are filled by three passes over the rows ([section 9](#9-comparison-algorithm-three-passes)):
 
-| Колонка | Проход | Смысл |
+| Column | Pass | Meaning |
 | --- | :---: | --- |
-| `Магазин` | 1 | домен магазина без `www`: `comfy.ua`, `foxtrot.com.ua`, `moyo.ua` |
-| `Код` | 1 | заводской код модели `SM-…` |
-| `ЦенаЧисло` | 1 | цена как число (`57199`) |
-| `ВНаличии` | 1 | истина, если «Наличие» пусто и цена больше 0 |
-| `Приоритет` | 1 | номер магазина в `in_PriorityList` (0, 1, 2) |
-| `Магазинов` | 2 | в скольких разных магазинах есть этот код |
-| `МинЦена` | 2 | минимальная цена этого кода среди магазинов в наличии |
-| `Лидер` | 3 | эта строка — победитель? |
-| `Статус` | 3 | итоговая метка строки |
-| `Магазины с мин. ценой` | 3 | все магазины с минимальной ценой через запятую |
-| `МагВНаличии` | 3 | в скольких магазинах модель в наличии (только для победителей) |
-| `МагСМин` | 3 | в скольких из них цена минимальна (только для победителей) |
-| `Основание` | 3 | текстовое объяснение выбора (только для победителей) |
+| `Магазин` (shop) | 1 | shop domain without `www`: `comfy.ua`, `foxtrot.com.ua`, `moyo.ua` |
+| `Код` (code) | 1 | the factory model code `SM-…` |
+| `ЦенаЧисло` (price as number) | 1 | the price as a number (`57199`) |
+| `ВНаличии` (in stock) | 1 | true if "Наличие" is empty and the price is greater than 0 |
+| `Приоритет` (priority) | 1 | the shop's number in `in_PriorityList` (0, 1, 2) |
+| `Магазинов` (shops count) | 2 | in how many different shops this code exists |
+| `МинЦена` (min price) | 2 | the minimum price of this code among in-stock shops |
+| `Лидер` (leader) | 3 | is this row the winner? |
+| `Статус` (status) | 3 | the final label of the row |
+| `Магазины с мин. ценой` | 3 | all shops with the minimum price, comma-separated |
+| `МагВНаличии` | 3 | in how many shops the model is in stock (winners only) |
+| `МагСМин` | 3 | in how many of them the price is minimal (winners only) |
+| `Основание` (basis) | 3 | a text explanation of the choice (winners only) |
 
-Это «рабочая бумага»: после расчёта в итоговые файлы попадает только часть колонок.
+This is "scratch paper": after the calculation only some of the columns go into the result files.
 
-### 6.4. Переменные процесса 2
+### 6.4. Variables of process 2
 
-| Переменная | Тип | Что хранит |
+| Variable | Type | What it holds |
 | --- | --- | --- |
-| `outputFolder` | String | итоговая папка (из аргумента или `Документы/UiPath/output`) |
-| `dtComfy`, `dtFoxtrot`, `dtMoyo` | DataTable | три таблицы, прочитанные из файлов |
-| `totalIn` | Int32 | сколько всего строк на входе (425), контрольное число для самопроверки |
-| `dtAll` | DataTable | объединённая таблица, на которой выполняются три прохода |
-| `dtMin` | DataTable | результат: строки-победители (104) |
-| `dtOther` | DataTable | результат: все остальные строки (321) |
-| `storeCount` | Int32 | число магазинов: `in_PriorityList.Split(","c).Length` |
-| `statusMin` | String | текст статуса победителя (`МИНИМУМ`) |
+| `outputFolder` | String | the final folder (from the argument or `Documents/UiPath/output`) |
+| `dtComfy`, `dtFoxtrot`, `dtMoyo` | DataTable | three tables read from files |
+| `totalIn` | Int32 | the total number of input rows (425), the control number for the self-check |
+| `dtAll` | DataTable | the merged table on which the three passes run |
+| `dtMin` | DataTable | the result: winner rows (104) |
+| `dtOther` | DataTable | the result: all other rows (321) |
+| `storeCount` | Int32 | the number of shops: `in_PriorityList.Split(","c).Length` |
+| `statusMin` | String | the winner status text (`МИНИМУМ`) |
 
-### 6.5. Что попадает в итоговые файлы
+### 6.5. What goes into the result files
 
-| Файл | Строк | Колонки |
+| File | Rows | Columns |
 | --- | ---: | --- |
 | `Минимальная стоимость.xlsx` | 104 | `Код`, `Название`, `Цена`, `Цена, грн`, `Магазин`, `Магазины с мин. ценой`, `Основание`, `Ссылка Url`, `Ссылка на сайт` |
 | `Остальные записи.xlsx` | 321 | `Статус`, `Магазин`, `Код`, `Название`, `Цена`, `Цена, грн`, `Наличие`, `Ссылка Url`, `Ссылка на сайт` |
 
-Лист в каждом файле называется так же, как файл: `Минимальная стоимость` и `Остальные записи`. Колонка `Цена, грн` — это числовая `ЦенаЧисло` (удобна для сортировки), колонка `Цена` — исходный текст. Для победителей добавлены `Магазины с мин. ценой` и `Основание`, для остальных — `Статус` и `Наличие`.
+The sheet in each file is named like the file: `Минимальная стоимость` and `Остальные записи`. The column `Цена, грн` is the numeric `ЦенаЧисло` (convenient for sorting), the column `Цена` is the original text. Winners get `Магазины с мин. ценой` and `Основание`, the others get `Статус` and `Наличие`.
 
-## 7. Процесс 2: SamsungComparison
+## 7. Process 2: SamsungComparison
 
-Проект `SamsungComparison` весь лежит в одном `Main.xaml`. Он читает три файла процесса 1, объединяет их в одну таблицу `dtAll`, классифицирует каждую строку тремя проходами и записывает два итоговых файла. Этот раздел объясняет «вход» процесса: что он проверяет до начала расчёта и как собирает три таблицы в одну. Сам расчёт разобран в разделах [8](#8-сопоставление-моделей-по-коду-производителя)–[10](#10-статусы-и-порядок-проверок).
+The `SamsungComparison` project lives entirely in one `Main.xaml`. It reads the three process 1 files, merges them into one table `dtAll`, classifies every row in three passes and writes two result files. This section explains the "entrance" of the process: what it checks before the calculation starts and how it assembles three tables into one. The calculation itself is analysed in sections [8](#8-matching-models-by-manufacturer-code)–[10](#10-statuses-and-the-order-of-checks).
 
-### 7.1. Параметры процесса
+### 7.1. Process parameters
 
-| Аргумент | Тип | По умолчанию | Смысл |
+| Argument | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `in_OutputFolder` | String | пусто | папка с входными файлами и для результатов; пусто означает `Документы/UiPath/output` |
-| `in_InputFiles` | String | `comfy.xlsx,foxtrot.xlsx,moyo.xlsx` | три входных файла в этом порядке (первый — COMFY, второй — Foxtrot, третий — MOYO) |
-| `in_MaxSpreadMinutes` | Double | `30` | допустимый разброс времени записи файлов, минут |
-| `in_MinFileName` | String | `Минимальная стоимость.xlsx` | имя файла с минимумами |
-| `in_RestFileName` | String | `Остальные записи.xlsx` | имя файла с остальным |
-| `in_PriorityList` | String | `comfy.ua,foxtrot.com.ua,moyo.ua` | порядок приоритета магазинов при равной цене; число элементов равно числу магазинов |
+| `in_OutputFolder` | String | empty | the folder with input files and for results; empty means `Documents/UiPath/output` |
+| `in_InputFiles` | String | `comfy.xlsx,foxtrot.xlsx,moyo.xlsx` | the three input files in this order (first COMFY, second Foxtrot, third MOYO) |
+| `in_MaxSpreadMinutes` | Double | `30` | the allowed spread of the files' write time, minutes |
+| `in_MinFileName` | String | `Минимальная стоимость.xlsx` | the name of the minimums file |
+| `in_RestFileName` | String | `Остальные записи.xlsx` | the name of the other-rows file |
+| `in_PriorityList` | String | `comfy.ua,foxtrot.com.ua,moyo.ua` | the shop priority order at an equal price; the number of items equals the number of shops |
 
-Переменные процесса перечислены в [разделе 6.4](#64-переменные-процесса-2).
+The process variables are listed in [section 6.4](#64-variables-of-process-2).
 
-> **Запомни.** `storeCount = in_PriorityList.Split(","c).Length`. Для списка из трёх доменов это 3. Если добавить четвёртый домен в список, «модель есть во всех магазинах» автоматически начнёт означать «во всех четырёх» (при условии, что есть и четвёртый файл и его чтение).
+> **Remember.** `storeCount = in_PriorityList.Split(","c).Length`. For a list of three domains it is 3. If a fourth domain is added to the list, "the model exists in all shops" automatically starts to mean "in all four" (provided a fourth file and its reading exist as well).
 
-> **Ловушка.** Домены в `in_PriorityList` должны точно совпадать с тем, что вычисляется из колонки «Ссылка на сайт» (без `www.`): `comfy.ua`, `foxtrot.com.ua`, `moyo.ua`. Если сайт сменит домен, процесс остановится с сообщением «Обнаружен магазин, не указанный в списке in_PriorityList», и это правильно: молча подставить приоритет «никакой» было бы хуже.
+> **Pitfall.** The domains in `in_PriorityList` must exactly match what is computed from the column "Ссылка на сайт" (without `www.`): `comfy.ua`, `foxtrot.com.ua`, `moyo.ua`. If a site changes its domain, the process stops with the message "Обнаружен магазин, не указанный в списке in_PriorityList" (a shop not listed in `in_PriorityList` was found), and that is right: silently assigning "no priority" would be worse.
 
-### 7.2. Общая схема процесса
+### 7.2. The overall scheme of the process
 
-Сначала процесс убеждается, что вход корректен, и только потом считает. Такой приём называется guard clause («охранное условие»): так процесс не пытается считать на неполных или перепутанных данных.
+First the process makes sure the input is correct, and only then calculates. This technique is called a guard clause: the process does not try to calculate on incomplete or mixed-up data.
 
 ```mermaid
 flowchart TD
-    START["Старт: outputFolder;<br/>storeCount = число магазинов в in_PriorityList"] --> G1{"Ворота 1:<br/>файлы есть и записаны одним запуском,<br/>разброс до 30 мин?"}
-    G1 -- "да" --> RD["Read Range Workbook ×3<br/>totalIn = сумма строк, 425"]
-    G1 -- "нет" --> T1["Throw: файлы не найдены<br/>или записаны разными запусками"]
-    RD --> G2{"Ворота 2:<br/>в каждом файле 5 колонок<br/>и есть строки?"}
-    G2 -- "да" --> ALL["dtAll = COMFY + Foxtrot + MOYO<br/>и 13 новых колонок"]
-    G2 -- "нет" --> T2["Throw: неверная структура файлов"]
-    ALL --> PASSES["Проходы 1–3: раздел 9<br/>Фильтры, самопроверки, запись: раздел 10"]
+    START["Start: outputFolder;<br/>storeCount = number of shops in in_PriorityList"] --> G1{"Gate 1:<br/>files exist and were written<br/>by one run, spread up to 30 min?"}
+    G1 -- "yes" --> RD["Read Range Workbook ×3<br/>totalIn = sum of rows, 425"]
+    G1 -- "no" --> T1["Throw: files not found<br/>or written by different runs"]
+    RD --> G2{"Gate 2:<br/>each file has 5 columns<br/>and has rows?"}
+    G2 -- "yes" --> ALL["dtAll = COMFY + Foxtrot + MOYO<br/>and 13 new columns"]
+    G2 -- "no" --> T2["Throw: wrong file structure"]
+    ALL --> PASSES["Passes 1–3: section 9<br/>Filters, self-checks, writing: section 10"]
 ```
 
-*Рис. 7.1. Две проверки на входе. При провале любой из них процесс останавливается с понятным сообщением.*
+*Fig. 7.1. Two checks at the entrance. If either fails, the process stops with a clear message.*
 
-Всё обёрнуто в Try Catch: Catch пишет «Ошибка сравнения: …» в журнал (уровень Error) и пробрасывает ошибку дальше, как в процессе 1.
+Everything is wrapped in a Try Catch: Catch writes "Ошибка сравнения: …" (comparison error) to the log (level Error) and rethrows, as in process 1.
 
-Полный ход процесса одним взглядом:
+The full course of the process at a glance:
 
 ```mermaid
 flowchart TD
-    M["SamsungComparison / Main.xaml"] --> V1["Ворота 1: файлы существуют,<br/>записаны одним запуском"]
+    M["SamsungComparison / Main.xaml"] --> V1["Gate 1: files exist,<br/>written by one run"]
     V1 --> RR["Read Range Workbook ×3"]
-    RR --> V2["Ворота 2: структура таблиц"]
-    V2 --> MG["Copy и Merge Data Table:<br/>общая таблица dtAll, 425 строк"]
+    RR --> V2["Gate 2: table structure"]
+    V2 --> MG["Copy and Merge Data Table:<br/>the common table dtAll, 425 rows"]
     MG --> AC["Add Data Column ×13"]
-    AC --> P1["ПРОХОД 1<br/>магазин, код SM-…, цена числом,<br/>наличие, приоритет"]
-    P1 --> CH["Контроль: приоритет меньше 0 → Throw"]
-    CH --> P2["ПРОХОД 2<br/>магазинов с этим кодом,<br/>минимальная цена среди товаров в наличии"]
-    P2 --> P3["ПРОХОД 3<br/>лидер, статус, магазины с мин. ценой, основание"]
-    P3 --> F["Filter Data Table ×2<br/>Keep и Remove по условию Статус = МИНИМУМ"]
-    F --> MIN["dtMin<br/>строки-победители"]
-    F --> OTH["dtOther<br/>все остальные строки"]
-    MIN --> SC1["Самопроверка 1:<br/>в dtMin нет товаров без наличия"]
-    OTH --> SC2["Самопроверка 2:<br/>dtMin + dtOther = totalIn"]
-    SC1 --> SEL["Выбор и порядок колонок,<br/>ЦенаЧисло → Цена, грн"]
+    AC --> P1["PASS 1<br/>shop, code SM-…, price as a number,<br/>stock, priority"]
+    P1 --> CH["Check: priority below 0 → Throw"]
+    CH --> P2["PASS 2<br/>shops with this code,<br/>minimum price among in-stock items"]
+    P2 --> P3["PASS 3<br/>leader, status, shops with the min price, basis"]
+    P3 --> F["Filter Data Table ×2<br/>Keep and Remove by the condition Status = МИНИМУМ"]
+    F --> MIN["dtMin<br/>winner rows"]
+    F --> OTH["dtOther<br/>all other rows"]
+    MIN --> SC1["Self-check 1:<br/>no out-of-stock items in dtMin"]
+    OTH --> SC2["Self-check 2:<br/>dtMin + dtOther = totalIn"]
+    SC1 --> SEL["Choose and order columns,<br/>ЦенаЧисло → Цена, грн"]
     SC2 --> SEL
-    SEL --> W["Create New Workbook и Write Range Workbook ×2"]
+    SEL --> W["Create New Workbook and Write Range Workbook ×2"]
     W --> O1["Минимальная стоимость.xlsx"]
     W --> O2["Остальные записи.xlsx"]
 ```
 
-*Рис. 7.2. Весь ход `SamsungComparison/Main.xaml`: от проверки входа до записи двух файлов.*
+*Fig. 7.2. The whole course of `SamsungComparison/Main.xaml`: from the input check to writing the two files.*
 
-### 7.3. Ворота 1: файлы существуют и записаны одним запуском
+### 7.3. Gate 1: the files exist and were written by one run
 
-Условие в `If`:
+The condition in `If`:
 
 ```vb
 in_InputFiles.Split(","c).All(Function(f) File.Exists(Path.Combine(outputFolder, f.Trim())))
 AndAlso
-(самое позднее время записи) - (самое раннее время записи) в минутах <= in_MaxSpreadMinutes
+(latest write time) - (earliest write time) in minutes <= in_MaxSpreadMinutes
 ```
 
-Разбор:
+Breakdown:
 
-1. `in_InputFiles.Split(","c)` режет строку по запятым на массив имён.
-2. `.All(Function(f) …)` проверяет, что условие верно для каждого файла: файл существует.
-3. `File.GetLastWriteTime(...)` даёт время последней записи файла. Берутся максимум и минимум по трём файлам, разница `.TotalMinutes` не должна превышать `in_MaxSpreadMinutes`.
-4. `AndAlso` не даёт вычислять время записи, если какого-то файла нет (иначе была бы ошибка).
+1. `in_InputFiles.Split(","c)` cuts the string by commas into an array of names.
+2. `.All(Function(f) …)` checks that the condition is true for every file: the file exists.
+3. `File.GetLastWriteTime(...)` gives the last write time of a file. The maximum and minimum over the three files are taken, and the difference `.TotalMinutes` must not exceed `in_MaxSpreadMinutes`.
+4. `AndAlso` stops the write time from being evaluated if some file is missing (otherwise there would be an error).
 
-> **Пример.** Сбор занимает около 2 минут 17 секунд, значит, время записи COMFY и MOYO отличается примерно на 2 минуты, и проверка проходит (порог 30). Если проверить файлы вперемешку (скажем, COMFY за вчера и MOYO за сегодня), разброс будет часы, и процесс остановится: сравнение цен на данных разного дня бессмысленно.
+> **Example.** Scraping takes about 2 minutes 17 seconds, so the write times of COMFY and MOYO differ by about 2 minutes, and the check passes (threshold 30). If files were mixed (say, COMFY from yesterday and MOYO from today), the spread would be hours, and the process would stop: comparing prices on data of different days is meaningless.
 
-> **Зачем это.** Задание требует «сравнение файлов из одного процесса». Эта проверка превращает требование из «договорённости» в код. Но проверка по времени — эвристика: она отсекает заведомо старые и разнородные файлы, а общий запуск не доказывает. Например, файлы, пересохранённые вручную в течение получаса, она бы пропустила.
+> **Why.** The assignment requires "comparison of files from one process". This check turns the requirement from an "agreement" into code. But a check by time is a heuristic: it rules out obviously old and mixed files, but does not prove a common run. For example, files re-saved by hand within half an hour would pass it.
 
-Сообщение при провале: «ОШИБКА: файлы (…) не найдены в … или записаны разными запусками (разброс больше 30 мин). Сначала запустите SamsungScraping.»
+The message on failure: "ОШИБКА: файлы (…) не найдены в … или записаны разными запусками (разброс больше 30 мин). Сначала запустите SamsungScraping." (ERROR: files not found in … or written by different runs (spread more than 30 min). Run SamsungScraping first.)
 
-### 7.4. Чтение файлов
+### 7.4. Reading the files
 
-Три активности Read Range Workbook читают листы `Comfy`, `Foxtrot`, `Moyo` в таблицы `dtComfy`, `dtFoxtrot`, `dtMoyo`. Свойство `AddHeaders = True`: первая строка Excel становится именами колонок.
+Three Read Range Workbook activities read the sheets `Comfy`, `Foxtrot`, `Moyo` into the tables `dtComfy`, `dtFoxtrot`, `dtMoyo`. The property `AddHeaders = True`: the first Excel row becomes the column names.
 
-Файл берётся из списка по номеру: `in_InputFiles.Split(","c)(0).Trim()`, `(1)`, `(2)`. Нумерация с нуля.
+The file is taken from the list by number: `in_InputFiles.Split(","c)(0).Trim()`, `(1)`, `(2)`. Numbering starts from zero.
 
-Сразу после чтения: `totalIn = dtComfy.Rows.Count + dtFoxtrot.Rows.Count + dtMoyo.Rows.Count = 169 + 109 + 147 = 425`. Это контрольное число для самопроверки в конце.
+Right after reading: `totalIn = dtComfy.Rows.Count + dtFoxtrot.Rows.Count + dtMoyo.Rows.Count = 169 + 109 + 147 = 425`. This is the control number for the self-check at the end.
 
-> **Ловушка.** Названия листов (`Comfy`, `Foxtrot`, `Moyo`) всё ещё прописаны в коде. Если в процессе 1 изменить `in_SheetName`, чтение сломается. Это известное ограничение. Кроме того, сравнение рассчитано ровно на три файла: добавление магазина потребует изменений в обоих процессах.
+> **Pitfall.** The sheet names (`Comfy`, `Foxtrot`, `Moyo`) are still written in the code. If `in_SheetName` is changed in process 1, reading will break. This is a known limitation. In addition, the comparison is built for exactly three files: adding a shop will require changes in both processes.
 
-### 7.5. Ворота 2: структура файлов
+### 7.5. Gate 2: file structure
 
 ```vb
 (New String() {"Название","Ссылка Url","Цена","Наличие","Ссылка на сайт"})
@@ -1036,11 +1043,11 @@ AndAlso
 AndAlso dtComfy.Rows.Count > 0 AndAlso dtFoxtrot.Rows.Count > 0 AndAlso dtMoyo.Rows.Count > 0
 ```
 
-Читается так: все пять нужных колонок есть во всех трёх таблицах и в каждой есть хотя бы одна строка. Иначе: «Входные файлы не прошли проверку структуры…».
+It reads: all five needed columns exist in all three tables and each has at least one row. Otherwise: "Входные файлы не прошли проверку структуры…" (the input files failed the structure check).
 
-Зачем: файл мог быть открыт и испорчен вручную, переименована колонка, или процесс 1 записал пустую таблицу. Без этого проверка падала бы позже с непонятной ошибкой `Column 'Цена' does not belong to table`.
+Why: a file could have been opened and corrupted by hand, a column renamed, or process 1 could have written an empty table. Without this the check would fail later with an obscure error `Column 'Цена' does not belong to table`.
 
-### 7.6. Слияние: `dtAll`
+### 7.6. Merging: `dtAll`
 
 ```text
 dtAll = dtComfy.Copy()
@@ -1048,154 +1055,154 @@ Merge Data Table: Source = dtFoxtrot, Destination = dtAll, MissingSchemaAction =
 Merge Data Table: Source = dtMoyo,    Destination = dtAll, MissingSchemaAction = Add
 ```
 
-* `Copy()` создаёт независимую копию: исходный `dtComfy` не меняется.
-* Merge дописывает строки источника в конец приёмника. `MissingSchemaAction = Add`: если у источника есть колонка, которой нет у приёмника, она будет добавлена (здесь колонки одинаковы, это защитная настройка).
+* `Copy()` creates an independent copy: the original `dtComfy` does not change.
+* Merge appends the source rows to the end of the destination. `MissingSchemaAction = Add`: if the source has a column that the destination lacks, it will be added (here the columns are the same, this is a protective setting).
 
-Результат: 425 строк, порядок COMFY → Foxtrot → MOYO. Строки больше не «помнят», из какого они файла, поэтому магазин потом вычисляется из ссылки (проход 1).
+Result: 425 rows, order COMFY → Foxtrot → MOYO. The rows no longer "remember" which file they came from, so the shop is computed later from the link (pass 1).
 
-После слияния через Add Data Column добавляются 13 служебных колонок ([раздел 6.3](#63-служебные-колонки-рабочая-таблица-dtall)).
+After the merge, 13 service columns are added through Add Data Column ([section 6.3](#63-service-columns-the-working-table-dtall)).
 
-Итог раздела: процесс 2 ничего не считает, пока не убедится, что вход корректен (файлы есть, из одного запуска, нужной структуры). Все настройки (имена файлов, порядок и число магазинов, допуск по времени) приходят параметрами. `dtAll` — единая таблица на 425 строк, на которой дальше выполняются три прохода.
+Summary of the section: process 2 calculates nothing until it makes sure the input is correct (files exist, from one run, of the needed structure). All settings (file names, order and number of shops, the time tolerance) arrive as parameters. `dtAll` is a single 425-row table on which the three passes then run.
 
-## 8. Сопоставление моделей по коду производителя
+## 8. Matching models by manufacturer code
 
-Это одна из наиболее важных частей проекта: от неё зависит, какие строки считаются «одним и тем же телефоном».
+This is one of the most important parts of the project: it decides which rows count as "the same phone".
 
-### 8.1. Почему не по названию
+### 8.1. Why not by title
 
-Названия одного и того же телефона в магазинах отличаются. Вот реальные названия из закоммиченных файлов:
+The titles of the same phone differ between shops. Here are real titles from the committed files:
 
-| Магазин | Название |
+| Shop | Title |
 | --- | --- |
 | COMFY | Смартфон Samsung Galaxy Fold 8 16/1Tb Lavender (SM-F971BLVNSEK) |
 | Foxtrot | Смартфон SAMSUNG Galaxy Fold 8 16/1TB Dual Sim Lavender (SM-F971BLVNSEK) |
 | MOYO | Смартфон Samsung Galaxy Fold8 16/1Tb Lavender (SM-F971BLVNSEK) |
 
-Отличаются регистр (`SAMSUNG`), написание объёма (`1Tb` и `1TB`), слова (`Dual Sim`), пробелы (`Fold 8` и `Fold8`). Ещё пример: у COMFY `Galaxy S25FE`, у MOYO `Galaxy S25 FE 5G`. Если сравнивать названия текстом, такие записи не совпали бы, хотя это одна модель. Другие причины расхождений: разные языки, сокращения, переставленные слова, дополнительные характеристики, разное форматирование.
+They differ in letter case (`SAMSUNG`), in how the volume is written (`1Tb` and `1TB`), in words (`Dual Sim`), in spaces (`Fold 8` and `Fold8`). Another example: COMFY has `Galaxy S25FE`, MOYO has `Galaxy S25 FE 5G`. If titles were compared as text, such records would not match even though it is one model. Other causes of differences: different languages, abbreviations, reordered words, extra characteristics, different formatting.
 
-Поэтому проект использует **код производителя**: `SM-F971BLVNSEK`. Он один и тот же у всех магазинов и задаёт модель, объём памяти, цвет и регион. Код устойчивее к различиям в написании названия.
+That is why the project uses the **manufacturer code**: `SM-F971BLVNSEK`. It is the same in all shops and defines the model, memory size, colour and region. The code is more robust to differences in how the title is written.
 
-### 8.2. Регулярное выражение
+### 8.2. The regular expression
 
-Код извлекается из поля `Название` регулярным выражением:
+The code is extracted from the `Название` field with a regular expression:
 
 ```text
 SM-[A-Z0-9]{5,}
 ```
 
-| Фрагмент | Значение |
+| Fragment | Meaning |
 | --- | --- |
-| `SM-` | обязательное начало кода |
-| `[A-Z0-9]` | заглавная латинская буква или цифра |
-| `{5,}` | не менее пяти таких символов после дефиса |
+| `SM-` | the mandatory start of the code |
+| `[A-Z0-9]` | an uppercase Latin letter or a digit |
+| `{5,}` | at least five such characters after the hyphen |
 
-Программа ищет последовательность, начинающуюся с `SM-`, за которой идут минимум пять заглавных букв или цифр. Тот же шаблон используется и в `SamsungComparison/Main.xaml`, и в независимом скрипте `verification/expected.py`.
+The program looks for a sequence that starts with `SM-` followed by at least five uppercase letters or digits. The same pattern is used both in `SamsungComparison/Main.xaml` and in the independent script `verification/expected.py`.
 
-### 8.3. Если в названии два кода
+### 8.3. If a title has two codes
 
-У Foxtrot в 24 названиях код стоит дважды: сначала короткий, затем полный в скобках. Из названия Foxtrot `Смартфон SAMSUNG SM-S942B Galaxy S26 … (SM-S942BZKGEUC)` регулярка находит **два** фрагмента: `SM-S942B` и `SM-S942BZKGEUC`. Нужен полный (он включает цвет и регион), поэтому берётся **последнее вхождение**. У COMFY и MOYO код один, и берётся он же.
+In 24 Foxtrot titles the code appears twice: first a short one, then the full one in brackets. In the Foxtrot title `Смартфон SAMSUNG SM-S942B Galaxy S26 … (SM-S942BZKGEUC)` the regex finds **two** fragments: `SM-S942B` and `SM-S942BZKGEUC`. The full one is needed (it includes colour and region), so the **last occurrence** is taken. COMFY and MOYO have one code, and the same rule takes it.
 
-Выражение читается изнутри наружу:
+The expression reads from the inside out:
 
 ```vb
 String.Join("", Regex.Matches(CurrentRow("Название").ToString(), "SM-[A-Z0-9]{5,}")
     .Cast(Of Match)().Select(Function(x) x.Value).Reverse().Take(1))
 ```
 
-1. `Regex.Matches(..., "SM-[A-Z0-9]{5,}")` находит все фрагменты.
-2. `.Cast(Of Match)()` приводит результат к списку (технический шаг).
-3. `.Select(Function(x) x.Value)` берёт из каждого найденного текст.
-4. `.Reverse().Take(1)` переворачивает список и берёт первый элемент, то есть последнее найденное вхождение.
-5. `String.Join("", ...)` превращает «список из одного элемента» в строку. Если ничего не найдено, список пуст, и получается пустая строка.
+1. `Regex.Matches(..., "SM-[A-Z0-9]{5,}")` finds all fragments.
+2. `.Cast(Of Match)()` converts the result to a list (a technical step).
+3. `.Select(Function(x) x.Value)` takes the text of each match.
+4. `.Reverse().Take(1)` reverses the list and takes the first element, that is, the last match found.
+5. `String.Join("", ...)` turns the "list of one element" into a string. If nothing is found, the list is empty and the result is an empty string.
 
-### 8.4. Чего проект не делает
+### 8.4. What the project does not do
 
-Если код в названии не найден, программа **не пытается угадать товар** по похожему тексту. Такие позиции получают статус «Нет кода модели SM-… в названии на сайте, по коду не сопоставлялся» и попадают в `Остальные записи.xlsx`. Это сознательное решение: лучше явно показать несопоставленную запись, чем ошибочно объединить две разные модификации смартфона.
+If no code is found in the title, the program **does not try to guess the product** from similar text. Such rows get the status "Нет кода модели SM-… в названии на сайте, по коду не сопоставлялся" (no model code in the title, not matched by code) and land in `Остальные записи.xlsx`. This is a deliberate decision: it is better to show an unmatched record explicitly than to wrongly merge two different modifications of a smartphone.
 
-В проекте **не реализовано нечёткое сопоставление (fuzzy matching)** по названию. Библиотека сравнения строк могла бы оценивать похожесть названий, но в итоговом решении такой механизм не используется.
+The project **does not implement fuzzy matching** by title. A string-comparison library could estimate the similarity of titles, but the final solution does not use such a mechanism.
 
-### 8.5. Что получилось на реальных данных
+### 8.5. What came out on real data
 
-| Показатель | Значение |
+| Indicator | Value |
 | --- | ---: |
-| Всего входных строк | 425 |
-| Уникальных кодов моделей | 179 |
-| Кодов во всех 3 магазинах | 104 |
-| Кодов в двух магазинах | 29 |
-| Кодов в одном магазине | 46 |
-| Строк без кода | 9 |
+| Total input rows | 425 |
+| Unique model codes | 179 |
+| Codes in all 3 shops | 104 |
+| Codes in two shops | 29 |
+| Codes in one shop | 46 |
+| Rows without a code | 9 |
 
-Девять строк без кода — это 8 восстановленных товаров «Refurbished» на MOYO и одна карточка Foxtrot (Galaxy A57 8/128 Lilac) без артикула.
+The nine rows without a code are 8 refurbished items on MOYO and one Foxtrot card (Galaxy A57 8/128 Lilac) without an article number.
 
-Модели, которые есть **во всех трёх** магазинах, дают 104 строки в `Минимальная стоимость.xlsx`: по одной на модель. Модели, которые есть в одном или двух магазинах, сравнивать не с чем: по заданию в сравнении участвуют модели, присутствующие во всех магазинах.
+The models that exist in **all three** shops give 104 rows in `Минимальная стоимость.xlsx`: one per model. Models that exist in one or two shops have nothing to compare with: by the assignment only models present in all shops take part in the comparison.
 
-## 9. Алгоритм сравнения: три прохода
+## 9. Comparison algorithm: three passes
 
-Это самая плотная часть проекта: здесь по строкам разобрана вся «математика» сравнения. Цель раздела — чтобы любое выражение можно было прочитать и объяснить простыми словами.
+This is the densest part of the project: here the whole "mathematics" of the comparison is broken down row by row. The aim of the section is that any expression can be read and explained in plain words.
 
-### 9.1. Зачем три прохода
+### 9.1. Why three passes
 
 ```mermaid
 flowchart LR
-    P1["ПРОХОД 1<br/>только данные строки<br/>Магазин, Название с Trim, Код,<br/>ЦенаЧисло, ВНаличии, Приоритет"] --> CH["Проверка:<br/>приоритет меньше 0 → Throw"]
-    CH --> P2["ПРОХОД 2<br/>нужны ВСЕ строки с одним кодом<br/>Магазинов, МинЦена"]
-    P2 --> P3["ПРОХОД 3<br/>нужен результат прохода 2<br/>Лидер, Статус, Магазины с мин. ценой,<br/>МагВНаличии, МагСМин, Основание"]
+    P1["PASS 1<br/>only the row's own data<br/>Shop, Title with Trim, Code,<br/>PriceNumber, InStock, Priority"] --> CH["Check:<br/>priority below 0 → Throw"]
+    CH --> P2["PASS 2<br/>ALL rows with the same code are needed<br/>ShopCount, MinPrice"]
+    P2 --> P3["PASS 3<br/>the pass 2 result is needed<br/>Leader, Status, Shops with the min price,<br/>ShopsInStock, ShopsWithMin, Basis"]
 ```
 
-*Рис. 9.1. Каждый следующий проход использует результат предыдущего.*
+*Fig. 9.1. Every next pass uses the result of the previous one.*
 
-Каждый проход — отдельный цикл For Each Row in Data Table по `dtAll`. Всё за один проход вычислить нельзя:
+Each pass is a separate For Each Row in Data Table loop over `dtAll`. Everything cannot be calculated in one pass:
 
-* чтобы узнать минимальную цену модели, нужно сначала знать цену и наличие всех её строк в других магазинах (проход 1 готовит данные, проход 2 их агрегирует);
-* чтобы решить, кто победитель, нужна уже посчитанная `МинЦена` (проход 3).
+* to know the minimum price of a model, you first need to know the price and availability of all its rows in other shops (pass 1 prepares data, pass 2 aggregates it);
+* to decide who the winner is, the already calculated `МинЦена` is needed (pass 3).
 
-> **Пример на аналогии.** Сначала каждый ученик записывает свой балл (проход 1), потом классный руководитель находит лучший балл по каждому предмету (проход 2), потом каждому выставляют «лучший / не лучший» (проход 3).
+> **An analogy.** First every pupil writes down their own score (pass 1), then the class teacher finds the best score in each subject (pass 2), then everyone is marked "best / not best" (pass 3).
 
-### 9.2. Проход 1: подготовка каждой строки
+### 9.2. Pass 1: preparing every row
 
-**`Магазин`** — домен без `www.`:
+**`Магазин`** (shop): the domain without `www.`:
 
 ```vb
 If(String.IsNullOrWhiteSpace(CurrentRow("Ссылка на сайт").ToString()), "",
    Regex.Replace(New Uri(CurrentRow("Ссылка на сайт").ToString()).Host, "^www\.", ""))
 ```
 
-`Uri.Host` из `https://www.foxtrot.com.ua` даёт `www.foxtrot.com.ua`. Регулярка `^www\.` убирает «www.» только в начале. Итог: `foxtrot.com.ua`. Если ссылка пуста, магазин — пустая строка.
+`Uri.Host` of `https://www.foxtrot.com.ua` gives `www.foxtrot.com.ua`. The regex `^www\.` removes "www." only at the start. Result: `foxtrot.com.ua`. If the link is empty, the shop is an empty string.
 
-**`Название`** — `CurrentRow("Название").ToString().Trim()`: обрезка пробелов по краям.
+**`Название`** (title): `CurrentRow("Название").ToString().Trim()`: trimming spaces at the edges.
 
-**`Код`** — последнее вхождение `SM-[A-Z0-9]{5,}` (разобрано в [разделе 8](#8-сопоставление-моделей-по-коду-производителя)).
+**`Код`** (code): the last occurrence of `SM-[A-Z0-9]{5,}` (analysed in [section 8](#8-matching-models-by-manufacturer-code)).
 
-**`ЦенаЧисло`** — цена как число:
+**`ЦенаЧисло`** (price as a number):
 
 ```vb
 If(Regex.Replace(CurrentRow("Цена").ToString(), "[^0-9]", "") = "", 0,
    CInt(Regex.Replace(CurrentRow("Цена").ToString(), "[^0-9]", "")))
 ```
 
-`[^0-9]` значит «всё, что не цифра». Регулярка удаляет пробелы, знак ₴ и неразрывный пробел (`\xa0`), который стоит в ценах MOYO: `57 199 ₴` превращается в `57199`. Если цифр нет, результат 0 (раньше `CInt("")` вызывал ошибку).
+`[^0-9]` means "everything that is not a digit". The regex removes spaces, the ₴ sign and the non-breaking space (`\xa0`) that sits in MOYO prices: `57 199 ₴` turns into `57199`. If there are no digits, the result is 0 (earlier `CInt("")` caused an error).
 
-**`ВНаличии`** — товар в наличии, если колонка «Наличие» пуста и цена положительна:
+**`ВНаличии`** (in stock): the item is in stock if the "Наличие" column is empty and the price is positive:
 
 ```vb
 String.IsNullOrWhiteSpace(CurrentRow("Наличие").ToString()) AndAlso CInt(CurrentRow("ЦенаЧисло")) > 0
 ```
 
-> **Запомни.** На сайтах наличие выражается по-разному: COMFY пишет «Товар закончился», MOYO «Товар закінчився», у Foxtrot признака нет. В процессе 1 это приведено к общему виду: пусто означает «в наличии». Поэтому в процессе 2 правило короткое и надёжное.
+> **Remember.** Sites express availability differently: COMFY writes "Товар закончился", MOYO "Товар закінчився", Foxtrot has no marker. In process 1 this is brought to a common form: empty means "in stock". So in process 2 the rule is short and reliable.
 
-**`Приоритет`** — номер магазина в списке:
+**`Приоритет`** (priority): the shop's number in the list:
 
 ```vb
 in_PriorityList.Split(","c).Select(Function(s) s.Trim()).ToList().IndexOf(CurrentRow("Магазин").ToString())
 ```
 
-`comfy.ua` = 0, `foxtrot.com.ua` = 1, `moyo.ua` = 2. Чем число меньше, тем приоритет выше. Если магазина в списке нет, `IndexOf` вернёт −1.
+`comfy.ua` = 0, `foxtrot.com.ua` = 1, `moyo.ua` = 2. The smaller the number, the higher the priority. If the shop is not in the list, `IndexOf` returns −1.
 
-**Контроль после прохода 1.** Если `dtAll.AsEnumerable().Any(Function(r) CInt(r("Приоритет")) < 0)`, процесс бросает ошибку с перечнем неизвестных магазинов. Это ловит ситуацию «в данных появился магазин, которого нет в настройках».
+**The check after pass 1.** If `dtAll.AsEnumerable().Any(Function(r) CInt(r("Приоритет")) < 0)`, the process throws an error listing the unknown shops. This catches the situation "a shop that is not in the settings appeared in the data".
 
-### 9.3. Проход 2: агрегаты по модели
+### 9.3. Pass 2: aggregates per model
 
-**`Магазинов`** — в скольких разных магазинах есть этот код:
+**`Магазинов`** (shops count): in how many different shops this code exists:
 
 ```vb
 If(CurrentRow("Код").ToString() = "", 0,
@@ -1203,9 +1210,9 @@ If(CurrentRow("Код").ToString() = "", 0,
         .Select(Function(x) x("Магазин").ToString()).Distinct().Count())
 ```
 
-«Взять все строки с тем же кодом, достать их магазины, оставить уникальные, посчитать». У кода из трёх магазинов получится 3. Пустой код даёт 0: такие строки не сопоставляются.
+"Take all rows with the same code, get their shops, keep the unique ones, count." A code from three shops gives 3. An empty code gives 0: such rows are not matched.
 
-**`МинЦена`** — минимальная цена этого кода среди магазинов в наличии:
+**`МинЦена`** (min price): the minimum price of this code among in-stock shops:
 
 ```vb
 If(CurrentRow("Код").ToString() = "", 0,
@@ -1214,276 +1221,276 @@ If(CurrentRow("Код").ToString() = "", 0,
         .Select(Function(x) CInt(x("ЦенаЧисло"))).DefaultIfEmpty(0).Min())
 ```
 
-Берутся строки этого кода, только в наличии и с положительной ценой, достаются цены и выбирается минимальная. `DefaultIfEmpty(0)` защищает от ошибки: `Min()` пустого списка выбросил бы исключение, а теперь при отсутствии товара в наличии получается 0.
+Rows of this code are taken, only in stock and with a positive price, prices are extracted and the minimum is chosen. `DefaultIfEmpty(0)` protects against an error: `Min()` of an empty list would throw an exception, and now when nothing is in stock the result is 0.
 
-В виде формулы:
-
-```text
-МинЦена(код) = min { ЦенаЧисло(r) : r.Код = код  И  r.ВНаличии = истина  И  r.ЦенаЧисло > 0 }
-Если такое множество пусто, МинЦена(код) = 0.
-```
-
-> **Пример.** Модель SM-F971BLVNSEK (Galaxy Fold 8): COMFY 98 099, «Товар закончился» (не в наличии), Foxtrot 98 099 (допущение: в наличии), MOYO 98 099 (в наличии). `Магазинов = 3`, `МинЦена = 98 099` (учтены Foxtrot и MOYO).
-
-### 9.4. Проход 3: решение для каждой строки
-
-**`Лидер`** — строка победитель, если выполнены четыре условия сразу:
+As a formula:
 
 ```text
-Лидер = ВНаличии
-        И Магазинов = storeCount
-        И ЦенаЧисло = МинЦена
-        И НЕ существует другой строки с тем же кодом,
-            в наличии, с той же минимальной ценой и с МЕНЬШИМ номером приоритета
+MinPrice(code) = min { PriceNumber(r) : r.Code = code  AND  r.InStock = true  AND  r.PriceNumber > 0 }
+If such a set is empty, MinPrice(code) = 0.
 ```
 
-1. Она в наличии.
-2. Модель есть во всех магазинах.
-3. Её цена равна минимальной.
-4. Среди магазинов с такой же минимальной ценой она стоит первой в списке приоритета.
+> **Example.** The model SM-F971BLVNSEK (Galaxy Fold 8): COMFY 98 099, "Товар закончился" (out of stock), Foxtrot 98 099 (assumption: in stock), MOYO 98 099 (in stock). `Магазинов = 3`, `МинЦена = 98 099` (Foxtrot and MOYO counted).
 
-Пункт 4 решает проблему ничьей: из трёх магазинов с одинаковой ценой «Лидер» становится ровно один.
+### 9.4. Pass 3: the decision for each row
 
-**`Статус`** — цепочка из шести проверок, первая сработавшая определяет статус: [раздел 10](#10-статусы-и-порядок-проверок).
+**`Лидер`** (leader): a row is the winner if four conditions hold at once:
 
-**`Магазины с мин. ценой`** — список (через запятую) всех магазинов, у которых модель в наличии по минимальной цене. Пример: `comfy.ua, foxtrot.com.ua, moyo.ua`. Нужен, чтобы проверяющий видел ничью, а не только победителя.
+```text
+Leader = InStock
+         AND ShopCount = storeCount
+         AND PriceNumber = MinPrice
+         AND there is NO other row with the same code,
+             in stock, with the same minimum price and with a SMALLER priority number
+```
 
-**`МагВНаличии` и `МагСМин`** — число магазинов, где модель в наличии, и число магазинов с минимальной ценой. Считаются только для победителей (для остальных 0). Служебные: из них собирается «Основание».
+1. It is in stock.
+2. The model exists in all shops.
+3. Its price equals the minimum.
+4. Among the shops with the same minimum price it stands first in the priority list.
 
-**`Основание`** — текст-объяснение выбора, четыре варианта:
+Condition 4 solves the tie problem: out of three shops with an equal price exactly one becomes the "Leader".
 
-| Условие | Текст |
+**`Статус`** (status): a chain of six checks, the first that fires defines the status: [section 10](#10-statuses-and-the-order-of-checks).
+
+**`Магазины с мин. ценой`** (shops with the min price): a list (comma-separated) of all shops where the model is in stock at the minimum price. Example: `comfy.ua, foxtrot.com.ua, moyo.ua`. It is needed so that the reviewer sees the tie, not only the winner.
+
+**`МагВНаличии` and `МагСМин`:** the number of shops where the model is in stock, and the number of shops with the minimum price. Computed only for winners (0 for the others). Service columns: the "Основание" is assembled from them.
+
+**`Основание`** (basis): a text explaining the choice, four variants:
+
+| Condition | Text |
 | --- | --- |
-| В наличии только в одном магазине | «В наличии только в одном магазине» |
-| Ровно один магазин с минимальной ценой | «Самая низкая цена среди магазинов в наличии» |
-| Цена одинакова во всех магазинах в наличии | «Цена одинакова во всех магазинах, где товар в наличии (N); выбран по порядку приоритета: comfy.ua > foxtrot.com.ua > moyo.ua» |
-| Минимум в части магазинов | «Минимальная цена в M из N магазинов в наличии; выбран по порядку приоритета: …» |
+| In stock in only one shop | "В наличии только в одном магазине" (in stock in one shop only) |
+| Exactly one shop with the minimum price | "Самая низкая цена среди магазинов в наличии" (the lowest price among in-stock shops) |
+| The price is the same in all in-stock shops | "Цена одинакова во всех магазинах, где товар в наличии (N); выбран по порядку приоритета: comfy.ua > foxtrot.com.ua > moyo.ua" (the price is the same in all shops where the item is in stock (N); chosen by priority order) |
+| The minimum in part of the shops | "Минимальная цена в M из N магазинов в наличии; выбран по порядку приоритета: …" (the minimum price in M of N in-stock shops; chosen by priority order) |
 
-На реальных данных встретились три варианта из четырёх: **91** раз «одинакова во всех (3)», **11** раз «одинакова … (2)», **2** раза «только в одном магазине». Вариант «самая низкая цена» проверен тестом A на изменённых файлах ([раздел 13](#13-тестирование-и-проверка)); четвёртый вариант («в части магазинов») ни реальными данными, ни тестами A–D не задействован.
+Three of the four variants occurred on real data: **91** times "the same in all (3)", **11** times "the same … (2)", **2** times "in one shop only". The variant "the lowest price" was verified by test A on edited files ([section 13](#13-testing-and-verification)); the fourth variant ("in part of the shops") is exercised neither by real data nor by tests A–D.
 
-### 9.5. Пример с одинаковой ценой
+### 9.5. An example with an equal price
 
-Модель SM-S948BZVDEUC (Galaxy S26 Ultra Cobalt Violet): во всех трёх магазинах 57 199 грн, везде в наличии.
+The model SM-S948BZVDEUC (Galaxy S26 Ultra Cobalt Violet): in all three shops 57 199 UAH, in stock everywhere.
 
-| Магазин | Цена | В наличии | Приоритет | Результат |
+| Shop | Price | In stock | Priority | Result |
 | --- | ---: | :---: | :---: | --- |
-| comfy.ua | 57 199 | да | 0 | **победитель**, статус «МИНИМУМ» |
-| foxtrot.com.ua | 57 199 | да | 1 | «Цена равна минимальной, выбран другой магазин» |
-| moyo.ua | 57 199 | да | 2 | «Цена равна минимальной, выбран другой магазин» |
+| comfy.ua | 57 199 | yes | 0 | **winner**, status "МИНИМУМ" |
+| foxtrot.com.ua | 57 199 | yes | 1 | "Цена равна минимальной, выбран другой магазин" (price equals the minimum, another shop chosen) |
+| moyo.ua | 57 199 | yes | 2 | "Цена равна минимальной, выбран другой магазин" |
 
-В `Минимальная стоимость.xlsx` для этой модели одна строка: магазин `comfy.ua`; `Магазины с мин. ценой` = `comfy.ua, foxtrot.com.ua, moyo.ua`; основание «Цена одинакова во всех магазинах, где товар в наличии (3); выбран по порядку приоритета: comfy.ua > foxtrot.com.ua > moyo.ua». Обе другие строки — в `Остальные записи.xlsx`.
+In `Минимальная стоимость.xlsx` there is one row for this model: the shop `comfy.ua`; `Магазины с мин. ценой` = `comfy.ua, foxtrot.com.ua, moyo.ua`; the basis "Цена одинакова во всех магазинах, где товар в наличии (3); выбран по порядку приоритета: comfy.ua > foxtrot.com.ua > moyo.ua". Both other rows are in `Остальные записи.xlsx`.
 
-Пример с разными ценами на реальных данных не встретился, он смоделирован тестом A: у MOYO цена `SM-A077FLVGSEK` снижена с 8699 до 8299. Победитель `moyo.ua` с основанием «Самая низкая цена среди магазинов в наличии», у COMFY и Foxtrot статус «Дороже минимальной цены».
+An example with different prices did not occur on real data; it was modelled by test A: at MOYO the price of `SM-A077FLVGSEK` was lowered from 8699 to 8299. The winner is `moyo.ua` with the basis "Самая низкая цена среди магазинов в наличии", COMFY and Foxtrot get the status "Дороже минимальной цены" (more expensive than the minimum).
 
-### 9.6. Разбор пяти реальных строк
+### 9.6. Five real rows examined
 
-| Модель (код) | COMFY | Foxtrot | MOYO | Результат |
+| Model (code) | COMFY | Foxtrot | MOYO | Result |
 | --- | --- | --- | --- | --- |
-| SM-S948BZVDEUC (S26 Ultra Cobalt Violet) | 57 199, в наличии | 57 199 | 57 199, в наличии | Победитель COMFY (приоритет 0); «Магазины с мин. ценой»: все три |
-| SM-F971BLVNSEK (Fold 8 Lavender) | 98 099, нет в наличии | 98 099 | 98 099 | Победитель Foxtrot (приоритет выше, чем у MOYO); COMFY: «Нет в наличии» |
-| SM-F776BLIGSEK (Flip 8 Pink) | 50 399, нет в наличии | 50 399 | 50 399, нет в наличии | Победитель Foxtrot; «В наличии только в одном магазине» |
-| SM-F966BZKCSEK (Fold7 Jetblack) | 80 999, нет в наличии | 80 999 | 80 999 | Победитель Foxtrot (выше MOYO по приоритету); MOYO: «Цена равна минимальной, выбран другой магазин» |
-| SM-S731BZKGEUC (S25FE Jetblack) | 29 999, в наличии | нет такой модели | 29 999, нет в наличии | Модель в 2 из 3 магазинов: обе строки в «Остальных» со статусом «Модель есть только в 2 из 3 магазинов» |
+| SM-S948BZVDEUC (S26 Ultra Cobalt Violet) | 57 199, in stock | 57 199 | 57 199, in stock | Winner COMFY (priority 0); "Магазины с мин. ценой": all three |
+| SM-F971BLVNSEK (Fold 8 Lavender) | 98 099, out of stock | 98 099 | 98 099 | Winner Foxtrot (higher priority than MOYO); COMFY: "Нет в наличии" |
+| SM-F776BLIGSEK (Flip 8 Pink) | 50 399, out of stock | 50 399 | 50 399, out of stock | Winner Foxtrot; "В наличии только в одном магазине" |
+| SM-F966BZKCSEK (Fold7 Jetblack) | 80 999, out of stock | 80 999 | 80 999 | Winner Foxtrot (above MOYO by priority); MOYO: "Цена равна минимальной, выбран другой магазин" |
+| SM-S731BZKGEUC (S25FE Jetblack) | 29 999, in stock | no such model | 29 999, out of stock | The model is in 2 of 3 shops: both rows in "Остальные" with the status "Модель есть только в 2 из 3 магазинов" |
 
-Результат: цены у всех трёх магазинов по общим моделям совпали, поэтому победитель определяется порядком приоритета и наличием, а в колонке «Магазины с мин. ценой» видны все магазины с такой ценой. Ветки, где цены различаются, на реальных данных не срабатывают; их проверил тест на изменённых копиях файлов.
+Outcome: the prices of the three shops for common models coincided, so the winner is defined by the priority order and availability, and the column "Магазины с мин. ценой" shows all shops with such a price. Branches where prices differ do not fire on real data; they were verified by the test on edited copies of the files.
 
-### 9.7. Производительность и ограничения
+### 9.7. Performance and limitations
 
-Каждое выражение в проходах 2 и 3 при обработке строки просматривает всю таблицу `dtAll`. Для 425 строк это порядка 180 тысяч сравнений на выражение, и процесс 2 отрабатывает за 6–7 секунд. На десятках тысяч строк такой подход стал бы медленным; тогда нужны группировка (`GroupBy`) или словарь по коду. Для данного задания это сознательно выбранная простота.
+Each expression in passes 2 and 3 scans the whole table `dtAll` for every row. For 425 rows this is about 180 thousand comparisons per expression, and process 2 finishes in 6–7 seconds. On tens of thousands of rows this approach would become slow; then grouping (`GroupBy`) or a dictionary by code is needed. For this assignment it is a deliberately chosen simplicity.
 
-Итог раздела:
+Summary of the section:
 
-* Проход 1 готовит данные строки, проход 2 считает по модели, проход 3 принимает решение.
-* Код модели — последнее вхождение `SM-[A-Z0-9]{5,}`; цена — только цифры; в наличии — «Наличие» пусто и цена больше 0.
-* Победитель: в наличии, модель во всех магазинах, минимальная цена, первый по приоритету.
+* Pass 1 prepares the row's data, pass 2 computes per model, pass 3 makes the decision.
+* The model code is the last occurrence of `SM-[A-Z0-9]{5,}`; the price is digits only; in stock means "Наличие" is empty and the price is above 0.
+* The winner: in stock, the model in all shops, the minimum price, first by priority.
 
-## 10. Статусы и порядок проверок
+## 10. Statuses and the order of checks
 
-Последний этап процесса 2: из рабочей таблицы `dtAll` получить два итоговых файла и убедиться, что ничего не потеряно.
+The final stage of process 2: from the working table `dtAll` produce two result files and make sure nothing is lost.
 
-### 10.1. Цепочка из шести проверок
+### 10.1. A chain of six checks
 
-Статус строки определяется вложенными `If` строго в таком порядке. Первое сработавшее условие решает всё, остальные не проверяются.
+The status of a row is defined by nested `If` statements strictly in this order. The first condition that fires decides everything, the rest are not checked.
 
 ```mermaid
 flowchart TD
-    A["Строка dtAll"] --> C1{"1. Есть код SM-…?"}
-    C1 -- "нет" --> S1["Нет кода модели SM-… в названии на сайте,<br/>по коду не сопоставлялся<br/>9 строк"]
-    C1 -- "да" --> C2{"2. Магазинов равно числу магазинов?"}
-    C2 -- "нет" --> S2["Модель есть только в N из 3 магазинов<br/>58 + 46 строк"]
-    C2 -- "да" --> C3{"3. МинЦена равна 0?<br/>нигде нет в наличии"}
-    C3 -- "да" --> S3["Нет в наличии ни в одном магазине<br/>0 строк"]
-    C3 -- "нет" --> C4{"4. Эта строка в наличии?"}
-    C4 -- "нет" --> S4["Нет в наличии<br/>15 строк"]
-    C4 -- "да" --> C5{"5. Цена выше МинЦена?"}
-    C5 -- "да" --> S5["Дороже минимальной цены<br/>0 строк"]
-    C5 -- "нет" --> C6{"6. Лидер?"}
-    C6 -- "да" --> S6["МИНИМУМ<br/>104 строки"]
-    C6 -- "нет" --> S7["Цена равна минимальной, выбран другой магазин<br/>193 строки"]
+    A["Row of dtAll"] --> C1{"1. Is there a code SM-…?"}
+    C1 -- "no" --> S1["Нет кода модели SM-… в названии на сайте,<br/>по коду не сопоставлялся<br/>9 rows"]
+    C1 -- "yes" --> C2{"2. ShopCount equals the number of shops?"}
+    C2 -- "no" --> S2["Модель есть только в N из 3 магазинов<br/>58 + 46 rows"]
+    C2 -- "yes" --> C3{"3. MinPrice equals 0?<br/>not in stock anywhere"}
+    C3 -- "yes" --> S3["Нет в наличии ни в одном магазине<br/>0 rows"]
+    C3 -- "no" --> C4{"4. Is this row in stock?"}
+    C4 -- "no" --> S4["Нет в наличии<br/>15 rows"]
+    C4 -- "yes" --> C5{"5. Is the price above MinPrice?"}
+    C5 -- "yes" --> S5["Дороже минимальной цены<br/>0 rows"]
+    C5 -- "no" --> C6{"6. Leader?"}
+    C6 -- "yes" --> S6["МИНИМУМ<br/>104 rows"]
+    C6 -- "no" --> S7["Цена равна минимальной, выбран другой магазин<br/>193 rows"]
 ```
 
-*Рис. 10.1. Порядок присвоения статуса.*
+*Fig. 10.1. The order in which the status is assigned.*
 
-| № | Условие | Статус | Строк на реальных данных |
+| № | Condition | Status (Russian, as in the files) | Rows on real data |
 | :---: | --- | --- | ---: |
-| 1 | у строки нет кода `SM-…` | Нет кода модели SM-… в названии на сайте, по коду не сопоставлялся | 9 |
-| 2 | `Магазинов` меньше числа магазинов | Модель есть только в N из 3 магазинов | 58 (в 2 из 3) + 46 (в 1 из 3) |
-| 3 | `МинЦена = 0` (нигде нет в наличии) | Нет в наличии ни в одном магазине | 0 |
-| 4 | эта строка не в наличии | Нет в наличии | 15 |
-| 5 | цена выше `МинЦена` | Дороже минимальной цены | 0 |
-| 6а | `Лидер = истина` | МИНИМУМ | 104 |
-| 6б | иначе | Цена равна минимальной, выбран другой магазин | 193 |
-| | **Итого** | | **425** |
+| 1 | the row has no `SM-…` code | Нет кода модели SM-… в названии на сайте, по коду не сопоставлялся (no model code in the title, not matched by code) | 9 |
+| 2 | `Магазинов` is less than the number of shops | Модель есть только в N из 3 магазинов (the model exists in only N of 3 shops) | 58 (in 2 of 3) + 46 (in 1 of 3) |
+| 3 | `МинЦена = 0` (not in stock anywhere) | Нет в наличии ни в одном магазине (out of stock in every shop) | 0 |
+| 4 | this row is not in stock | Нет в наличии (out of stock) | 15 |
+| 5 | the price is above `МинЦена` | Дороже минимальной цены (more expensive than the minimum) | 0 |
+| 6a | `Лидер = true` | МИНИМУМ (MINIMUM) | 104 |
+| 6b | otherwise | Цена равна минимальной, выбран другой магазин (price equals the minimum, another shop chosen) | 193 |
+| | **Total** | | **425** |
 
-**Порядок важен.** Строка без кода получает статус 1 и не доходит до проверки цены. Строка из модели, которая есть только в двух магазинах, получает статус 2, даже если у неё минимальная цена: по заданию в сравнении участвуют модели, присутствующие во всех магазинах.
+**The order matters.** A row without a code gets status 1 and does not reach the price check. A row of a model that exists in only two shops gets status 2 even if it has the minimum price: by the assignment only models present in all shops take part in the comparison.
 
-> **Запомни.** Каждая из 425 строк получает ровно один статус. Поэтому в итоге «минимум + остальное = вход» (104 + 321 = 425).
+> **Remember.** Each of the 425 rows gets exactly one status. That is why in the end "minimum + the rest = input" (104 + 321 = 425).
 
-Что означают статусы «0 строк»: на реальных данных цены во всех магазинах по общим моделям совпали, поэтому «Дороже минимальной цены» и «Нет в наличии ни в одном магазине» ни разу не сработали. Эти ветки проверены тестом A–D ([раздел 13](#13-тестирование-и-проверка)).
+What the "0 rows" statuses mean: on real data the prices in all shops for common models coincided, so "Дороже минимальной цены" and "Нет в наличии ни в одном магазине" never fired. These branches are verified by test A–D ([section 13](#13-testing-and-verification)).
 
-### 10.2. Разделение двумя Filter Data Table
+### 10.2. The split with two Filter Data Table activities
 
-Статус победителя хранится в переменной `statusMin = "МИНИМУМ"`. Две активности Filter Data Table делят `dtAll`:
+The winner status is kept in the variable `statusMin = "МИНИМУМ"`. Two Filter Data Table activities split `dtAll`:
 
-| Выход | Режим | Условие |
+| Output | Mode | Condition |
 | --- | --- | --- |
-| `dtMin` | Keep (оставить) | `Статус = statusMin` |
-| `dtOther` | Remove (убрать) | `Статус = statusMin` |
+| `dtMin` | Keep | `Статус = statusMin` |
+| `dtOther` | Remove | `Статус = statusMin` |
 
-Две выборки по одному и тому же условию, но «оставить» и «убрать»: они дополняют друг друга без пересечений и пропусков.
+Two selections by the same condition, but "keep" and "remove": they complement each other without overlaps and gaps.
 
-> **Зачем это.** Раньше для «остальных» использовали отдельное условие. Теперь «остальное» определяется как «всё, что не минимум», поэтому потерять строку нельзя.
+> **Why.** Earlier a separate condition was used for the "rest". Now "the rest" is defined as "everything that is not the minimum", so a row cannot be lost.
 
-### 10.3. Две самопроверки перед записью
+### 10.3. Two self-checks before writing
 
-| Проверка | Условие срабатывания | Сообщение |
+| Check | Trigger condition | Message |
 | --- | --- | --- |
-| 1. В минимум не попал недоступный товар | в `dtMin` есть строка с непустым «Наличие» | Ошибка самопроверки: в таблицу минимальных цен попал товар без наличия! |
-| 2. Контрольная сумма | `dtMin.Rows.Count + dtOther.Rows.Count <> totalIn` | Ошибка самопроверки: сумма строк в итоговых таблицах (…) не равна числу входных (…) |
+| 1. No unavailable item got into the minimum | `dtMin` has a row with a non-empty "Наличие" | Ошибка самопроверки: в таблицу минимальных цен попал товар без наличия! (self-check error: an item without stock got into the minimum table) |
+| 2. Control sum | `dtMin.Rows.Count + dtOther.Rows.Count <> totalIn` | Ошибка самопроверки: сумма строк в итоговых таблицах (…) не равна числу входных (…) (self-check error: the sum of rows in the result tables does not equal the number of input rows) |
 
-Обе выбрасывают исключение **до** создания файлов. Значит, неправильный результат не будет записан на диск.
+Both throw an exception **before** the files are created. So a wrong result will not be written to disk.
 
-### 10.4. Колонки итоговых файлов
+### 10.4. Columns of the result files
 
-Рабочие колонки (`ЦенаЧисло`, `ВНаличии`, `Приоритет`, `Магазинов`, `МинЦена`, `Лидер` и другие) пользователю не нужны. Выбор и порядок колонок делает `DefaultView.ToTable(False, ...)`, затем колонка `ЦенаЧисло` переименовывается в «Цена, грн» присвоением `dtMin.Columns("ЦенаЧисло").ColumnName = "Цена, грн"`.
+The working columns (`ЦенаЧисло`, `ВНаличии`, `Приоритет`, `Магазинов`, `МинЦена`, `Лидер` and others) are not needed by the user. The choice and order of columns is done by `DefaultView.ToTable(False, ...)`, then the column `ЦенаЧисло` is renamed to "Цена, грн" with the assignment `dtMin.Columns("ЦенаЧисло").ColumnName = "Цена, грн"`.
 
-| Файл | Колонки по порядку |
+| File | Columns in order |
 | --- | --- |
-| `Минимальная стоимость.xlsx` (лист «Минимальная стоимость») | Код, Название, Цена, Цена, грн, Магазин, Магазины с мин. ценой, Основание, Ссылка Url, Ссылка на сайт |
-| `Остальные записи.xlsx` (лист «Остальные записи») | Статус, Магазин, Код, Название, Цена, Цена, грн, Наличие, Ссылка Url, Ссылка на сайт |
+| `Минимальная стоимость.xlsx` (sheet "Минимальная стоимость") | Код, Название, Цена, Цена, грн, Магазин, Магазины с мин. ценой, Основание, Ссылка Url, Ссылка на сайт |
+| `Остальные записи.xlsx` (sheet "Остальные записи") | Статус, Магазин, Код, Название, Цена, Цена, грн, Наличие, Ссылка Url, Ссылка на сайт |
 
-«Цена» — исходный текст с сайта (`57 199 ₴`), «Цена, грн» — число (`57199`) для проверки и сортировки.
+"Цена" is the original site text (`57 199 ₴`), "Цена, грн" is the number (`57199`) for checking and sorting.
 
-### 10.5. Запись и итоговый журнал
+### 10.5. Writing and the final log
 
-1. Create New Workbook (Replace) на каждый из двух файлов, лист называется так же, как файл.
-2. Write Range Workbook записывает таблицы с ячейки A1.
-3. Log Message: `Всего входных: 425 | Минимум: 104 | Остальные: 321 | Сумма: 425`.
+1. Create New Workbook (Replace) for each of the two files, the sheet is named like the file.
+2. Write Range Workbook writes the tables starting from cell A1.
+3. Log Message: `Всего входных: 425 | Минимум: 104 | Остальные: 321 | Сумма: 425` (total input | minimum | other | sum).
 
-Блок Finally пуст. Ошибки обрабатывает Catch: пишет «Ошибка сравнения: …» и пробрасывает дальше.
+The Finally block is empty. Errors are handled by Catch: it writes "Ошибка сравнения: …" and rethrows.
 
-### 10.6. Как выполнено каждое требование задания
+### 10.6. How each requirement of the assignment is met
 
-| Требование | Как обеспечено |
+| Requirement | How it is ensured |
 | --- | --- |
-| «Одинаковые модели во всех трёх файлах» | `Магазинов = storeCount` (проход 2 и статус 2) |
-| «Сравнить цены» | `МинЦена` по товарам в наличии |
-| «Найти минимальную» | `Лидер` и статус МИНИМУМ |
-| «Остальные записи» | всё, что не МИНИМУМ, с подробным «Статусом» причины |
-| «Файлы из одного процесса» | Ворота 1: разброс записи не больше 30 минут (эвристика) |
+| "The same models in all three files" | `Магазинов = storeCount` (pass 2 and status 2) |
+| "Compare prices" | `МинЦена` over in-stock items |
+| "Find the minimum" | `Лидер` and the status МИНИМУМ |
+| "Remaining rows" | everything that is not МИНИМУМ, with a detailed "Статус" giving the reason |
+| "Files from one process" | Gate 1: a write-time spread of at most 30 minutes (a heuristic) |
 
-### 10.7. Допущения и договорённости
+### 10.7. Assumptions and agreements
 
-| Допущение | Где отражено | Влияние |
+| Assumption | Where it is reflected | Effect |
 | --- | --- | --- |
-| Foxtrot не показывает наличие на листинге, все его 109 позиций считаются в наличии | это допущение названо в сопроводительном письме и в этом README | повлияло на 6 строк-победителей Foxtrot: у двух он единственный в наличии, у остальных четырёх цена Foxtrot и MOYO одинакова, а COMFY не в наличии |
-| Товар без цены считается недоступным | `ВНаличии` требует цену больше 0 | позиция без цены не может быть предложением |
-| Модель = код `SM-…`; одинаковые модели ищутся по нему | проход 1 | названия у магазинов разные |
-| Нет кода: сопоставить нельзя, строка идёт в «Остальные» со своим статусом | статус 1 | 9 позиций: 8 Refurbished на MOYO и 1 на Foxtrot |
-| При равной цене побеждает магазин выше в `in_PriorityList` | `Лидер` | при этом все магазины с минимальной ценой перечислены в отдельной колонке |
-| «В наличии» определяется по тексту на листинге (пусто = есть) | процесс 1 | наличие внутри карточки товара не проверялось |
+| Foxtrot does not show availability in the listing, all its 109 items are treated as in stock | this assumption is named in the cover e-mail and in this README | it influenced the 6 winner rows of Foxtrot: for two of them it is the only one in stock, for the other four the Foxtrot and MOYO prices are equal and COMFY is out of stock |
+| An item without a price is considered unavailable | `ВНаличии` requires a price above 0 | a row without a price cannot be an offer |
+| Model = the `SM-…` code; the same models are searched by it | pass 1 | shop titles differ |
+| No code: cannot be matched, the row goes to "Остальные" with its own status | status 1 | 9 items: 8 Refurbished on MOYO and 1 on Foxtrot |
+| At an equal price the shop higher in `in_PriorityList` wins | `Лидер` | all shops with the minimum price are still listed in a separate column |
+| "In stock" is determined from the listing text (empty = available) | process 1 | availability inside the product card was not checked |
 
-> **Почему Foxtrot победил у 6 моделей.** У двух моделей (SM-F776BLIGSEK и SM-F966BZSBSEK) он единственный в наличии. У четырёх цена Foxtrot совпала с ценой MOYO, а у Foxtrot выше приоритет (COMFY у этих моделей не в наличии). Всё это зависит от допущения «все позиции Foxtrot в наличии».
+> **Why Foxtrot won for 6 models.** For two models (SM-F776BLIGSEK and SM-F966BZSBSEK) it is the only one in stock. For four, the Foxtrot price coincided with the MOYO price and Foxtrot has the higher priority (COMFY is not in stock for those models). All of this depends on the assumption "all Foxtrot items are in stock".
 
-## 11. Фактические результаты
+## 11. Actual results
 
-Данные собраны 26 ноября 2026 года и сохранены в [`results/2026-11-26`](results/2026-11-26). Все числа ниже посчитаны по этим файлам.
+The data was collected on 26 November 2026 and saved in [`results/2026-11-26`](results/2026-11-26). All numbers below are computed from these files.
 
-### 11.1. Главные числа
+### 11.1. The main numbers
 
-| Показатель | Значение |
+| Indicator | Value |
 | --- | ---: |
-| Всего входных строк | **425** |
-| Минимальные цены (`Минимальная стоимость.xlsx`) | **104** |
-| Остальные строки (`Остальные записи.xlsx`) | **321** |
-| Контроль: 104 + 321 | 425, все входные строки распределены между двумя выходными файлами |
+| Total input rows | **425** |
+| Minimum prices (`Минимальная стоимость.xlsx`) | **104** |
+| Other rows (`Остальные записи.xlsx`) | **321** |
+| Control: 104 + 321 | 425, all input rows are distributed between the two output files |
 
-### 11.2. По магазинам
+### 11.2. By shop
 
-| Магазин | Заявлено на сайте | Сохранено | Без наличия | В наличии |
+| Shop | Declared on the site | Saved | Out of stock | In stock |
 | --- | ---: | ---: | ---: | ---: |
 | COMFY | 169 | 169 | 54 | 115 |
 | Foxtrot | 109 | 109 | 0* | 109 |
 | MOYO | 148 | 147 | 44 | 103 |
-| **Всего** | 426 | **425** | **98** | 327 |
+| **Total** | 426 | **425** | **98** | 327 |
 
-\* В Foxtrot признак наличия не извлекается, поэтому все 109 строк считаются доступными.
+\* In Foxtrot the availability marker is not extracted, so all 109 rows are treated as available.
 
-У MOYO в файле на одну строку меньше, чем заявлено на сайте: одна карточка без цены не попадает в выгрузку (см. [раздел 4.2](#42-что-делает-каждый-scrape_)). Допуск проверки полноты 95 % такое расхождение пропускает.
+At MOYO the file has one row fewer than the site declares: one card without a price does not get into the export (see [section 4.2](#42-what-each-scrape_-does)). The completeness tolerance of 95 % lets such a difference pass.
 
-Победители по минимальной цене: **COMFY — 98 строк, Foxtrot — 6 строк**, MOYO — 0. Победитель при равной цене определяется порядком приоритета (COMFY выше всех), поэтому MOYO не побеждает: на реальных данных цены в наличии у всех общих моделей одинаковы (скорее всего, это рекомендованные цены производителя, но это предположение, данные его не доказывают).
+Winners by minimum price: **COMFY 98 rows, Foxtrot 6 rows**, MOYO 0. At an equal price the winner is defined by the priority order (COMFY is the highest), so MOYO does not win: on real data the in-stock prices of all common models are identical (most likely the manufacturer's recommended prices, but that is an assumption and the data does not prove it).
 
-### 11.3. Модели
+### 11.3. Models
 
-| Показатель | Значение |
+| Indicator | Value |
 | --- | ---: |
-| Уникальных кодов моделей | 179 |
-| Кодов во всех 3 магазинах | 104 |
-| Кодов в двух магазинах | 29 |
-| Кодов в одном магазине | 46 |
-| Строк без кода | 9 |
+| Unique model codes | 179 |
+| Codes in all 3 shops | 104 |
+| Codes in two shops | 29 |
+| Codes in one shop | 46 |
+| Rows without a code | 9 |
 
-Все 104 модели, которые есть в трёх магазинах, имеют хотя бы одно предложение в наличии, поэтому каждая из них дала одну строку в `Минимальная стоимость.xlsx`. Нет моделей, которых нет в наличии ни в одном магазине: поэтому статус «Нет в наличии ни в одном магазине» на реальных данных равен нулю.
+All 104 models that exist in three shops have at least one in-stock offer, so each of them gave one row in `Минимальная стоимость.xlsx`. There are no models that are out of stock in every shop: that is why the status "Нет в наличии ни в одном магазине" equals zero on real data.
 
-### 11.4. Распределение строк по статусам
+### 11.4. Distribution of rows by status
 
-| Статус / категория | Строк | Файл |
+| Status / category | Rows | File |
 | --- | ---: | --- |
-| МИНИМУМ (победитель) | 104 | `Минимальная стоимость.xlsx` |
-| Цена равна минимальной, выбран другой магазин | 193 | `Остальные записи.xlsx` |
-| Модель есть только в 2 из 3 магазинов | 58 | `Остальные записи.xlsx` |
-| Модель есть только в 1 из 3 магазинов | 46 | `Остальные записи.xlsx` |
-| Нет в наличии | 15 | `Остальные записи.xlsx` |
-| Нет кода модели SM-… в названии на сайте, по коду не сопоставлялся | 9 | `Остальные записи.xlsx` |
-| Нет в наличии ни в одном магазине | 0 | |
-| Дороже минимальной цены | 0 | |
-| **Итого** | **425** | |
+| МИНИМУМ (winner) | 104 | `Минимальная стоимость.xlsx` |
+| Цена равна минимальной, выбран другой магазин (price equals the minimum, another shop chosen) | 193 | `Остальные записи.xlsx` |
+| Модель есть только в 2 из 3 магазинов (model in only 2 of 3 shops) | 58 | `Остальные записи.xlsx` |
+| Модель есть только в 1 из 3 магазинов (model in only 1 of 3 shops) | 46 | `Остальные записи.xlsx` |
+| Нет в наличии (out of stock) | 15 | `Остальные записи.xlsx` |
+| Нет кода модели SM-… в названии на сайте, по коду не сопоставлялся (no model code in the title, not matched) | 9 | `Остальные записи.xlsx` |
+| Нет в наличии ни в одном магазине (out of stock in every shop) | 0 | |
+| Дороже минимальной цены (more expensive than the minimum) | 0 | |
+| **Total** | **425** | |
 
-В файле минимальных цен колонка «Основание» объясняет выбор: у 91 модели цена одинакова в трёх магазинах, у 11 — в двух магазинах, у 2 товар в наличии только в одном магазине.
+In the minimum-price file the column "Основание" (basis) explains the choice: for 91 models the price is identical in three shops, for 11 in two shops, and for 2 the item is in stock in one shop only.
 
-### 11.5. Примеры строк из `Минимальная стоимость.xlsx`
+### 11.5. Sample rows from `Минимальная стоимость.xlsx`
 
-| Код | Название | Цена, грн | Магазин |
+| Code | Title | Price, UAH | Shop |
 | --- | --- | ---: | --- |
 | SM-S948BZVDEUC | Смартфон Samsung Galaxy S26 Ultra 12/256Gb Cobalt Violet (SM-S948BZVDEUC) | 57199 | comfy.ua |
 | SM-A276BZKBEUC | Смартфон Samsung Galaxy A27 5G 6/128Gb Black (SM-A276BZKBEUC) | 14399 | comfy.ua |
 | SM-A576BDBDEUC | Смартфон Samsung Galaxy A57 8/256Gb Awesome Navy (SM-A576BDBDEUC) | 25399 | comfy.ua |
 | SM-F776BLIGSEK | Смартфон SAMSUNG SM-F776B Galaxy Flip 8 12/256Gb Dual Sim Pink (SM-F776BLIGSEK) | 50399 | foxtrot.com.ua |
 
-### 11.6. Журнал запуска
+### 11.6. The run log
 
-Журнал процесса 1 (боевой запуск):
+The process 1 log (real run):
 
 ```text
 [Информация] Выполнение SamsungScraping начато
 [Информация] Магазин: comfy.xlsx | заявлено на сайте: 169 | собрано: 169
 [Информация] Магазин: foxtrot.xlsx | заявлено на сайте: 109 | собрано: 109
-[Предупреждение] MOYO: сырых строк 258, без цены: 111 -> … (список названий и ссылок)
+[Предупреждение] MOYO: сырых строк 258, без цены: 111 -> … (list of titles and links)
 [Информация] Магазин: moyo.xlsx | заявлено на сайте: 148 | собрано: 147
 [Информация] Выполнение SamsungScraping завершено in: 00:02:17
 ```
 
-Журнал процесса 2:
+The process 2 log:
 
 ```text
 [Информация] Выполнение SamsungComparison начато
@@ -1491,82 +1498,82 @@ flowchart TD
 [Информация] Выполнение SamsungComparison завершено in: 00:00:06
 ```
 
-Полный журнал (в сокращённом виде, без технических строк восстановления пакетов): [`docs/run_log.txt`](docs/run_log.txt).
+The full log (in a shortened form, without the technical package-restore lines): [`docs/run_log.txt`](docs/run_log.txt).
 
-## 12. Эволюция проекта: было и стало
+## 12. Project evolution: before and after
 
-Решение прошло несколько итераций. Таблица фиксирует, что менялось и почему: она показывает путь от первой рабочей версии к итоговой.
+The solution went through several iterations. The table records what changed and why: it shows the path from the first working version to the final one.
 
-| Область | Было (ранние версии) | Стало (итог) |
+| Area | Before (early versions) | After (final) |
 | --- | --- | --- |
-| Значения в коде | Пути вида `/Users/<имя>/…`, URL и имена файлов внутри активностей | Аргументы `in_SectionUrl`, `in_SheetName`, `in_FileName`, `in_OutputFolder`, `in_MinCoverage`; папка строится от «Документов» через `Environment.GetFolderPath` |
-| Повтор кода | Каждый `Scrape_*` содержал свой блок проверки и записи | Один `Common_ValidateAndSave`, три вызова |
-| Устойчивость сбора | Только «Продолжить при ошибке = No» | Retry Scope (2 повтора, пауза 5 с) на каждый сайт, Try Catch на весь процесс, Throw при неполных данных |
-| Полнота | Ручная сверка «в мастере 112, на сайте 112» | Робот читает счётчик товаров на сайте и требует не меньше 95 %, ссылки должны быть уникальны |
-| «Ссылка на сайт» | Значение вписывалось вручную в каждом файле | Вычисляется из `in_SectionUrl`: `New System.Uri(...).GetLeftPart(UriPartial.Authority)` |
-| Кнопка «Далее» на MOYO | Текст «Показати ще 24» зашит в селектор, сбор останавливался на 144 | Селектор по стабильным признакам (тег, класс, `data-testid`) |
-| Журнал MOYO | Строки без цены молча отбрасывались | В журнал пишется предупреждение: сколько «сырых» строк и сколько без цены |
-| Колонка «Магазин» | Добавлялась вручную («COMFY», «Foxtrot», «MOYO») | Берётся из домена колонки «Ссылка на сайт» |
-| Приоритет и число магазинов | Список зашит, число 3 в выражениях | Параметр `in_PriorityList`, число магазинов равно длине списка |
-| Входные файлы | Файлы читались по жёстким именам | Параметр `in_InputFiles` (порядок: comfy, foxtrot, moyo) |
-| Проверка входа | Только «файл существует» | Файлы есть, записаны одним запуском (не больше `in_MaxSpreadMinutes` = 30 мин), есть 5 колонок и строки |
-| Правило «в наличии» | Пытались ловить слова «закончил/закінчил» регуляркой, но слово «закінчився» не совпало, и 41 недоступный товар MOYO считался доступным | Простое надёжное правило: «Наличие» пусто и цена больше 0 |
-| Разбор цены | `CInt` падал на пустой цене | Пустая цена даёт 0 |
-| Итоговые файлы | 6 колонок в минимуме | 9 колонок: добавлены числовая «Цена, грн», «Основание», «Ссылка на сайт» |
-| Создание Excel | Пробовали Copy File (лишний лист «Comfy»), Create File (пустой файл 0 байт), Delete Sheet (для Google Таблиц) | Create New Workbook + Write Range Workbook: один лист, без лишнего |
-| Проверка результата | Только строка в журнале | Плюс две самопроверки с Throw, независимый скрипт `expected.py`, тест A–D |
-| Сдача | Только проекты | README, журнал запуска, протокол теста, папка с результатами; без кэша `.local`, `__MACOSX`, `venv` |
-| Пакеты | В проекте 2 остались GSuite и preview-версия Excel | GSuite убран, Excel 3.7.2 в обоих проектах |
+| Values in code | Paths like `/Users/<name>/…`, URLs and file names inside activities | Arguments `in_SectionUrl`, `in_SheetName`, `in_FileName`, `in_OutputFolder`, `in_MinCoverage`; the folder is built from "Documents" via `Environment.GetFolderPath` |
+| Code duplication | Every `Scrape_*` had its own check and write block | One `Common_ValidateAndSave`, three calls |
+| Scraping resilience | Only "Continue on error = No" | Retry Scope (2 retries, 5 s pause) per site, Try Catch for the whole process, Throw on incomplete data |
+| Completeness | Manual check "112 in the wizard, 112 on the site" | The robot reads the product counter on the site and requires at least 95 %, links must be unique |
+| "Ссылка на сайт" (site link) | The value was typed manually in every file | Computed from `in_SectionUrl`: `New System.Uri(...).GetLeftPart(UriPartial.Authority)` |
+| The "Next" button on MOYO | The text "Показати ще 24" baked into the selector, scraping stopped at 144 | The selector uses stable attributes (tag, class, `data-testid`) |
+| MOYO log | Rows without a price were silently dropped | A warning is written to the log: how many "raw" rows and how many without a price |
+| The "Магазин" (shop) column | Added manually ("COMFY", "Foxtrot", "MOYO") | Taken from the domain of the "Ссылка на сайт" column |
+| Priority and number of shops | The list is baked in, the number 3 in expressions | Parameter `in_PriorityList`, the number of shops equals the list length |
+| Input files | Files were read by fixed names | Parameter `in_InputFiles` (order: comfy, foxtrot, moyo) |
+| Input check | Only "the file exists" | Files exist, written by one run (at most `in_MaxSpreadMinutes` = 30 min), 5 columns and rows are present |
+| The "in stock" rule | A regex tried to catch the words "закончил/закінчил", but "закінчився" did not match, and 41 unavailable MOYO items counted as available | A simple reliable rule: "Наличие" is empty and the price is above 0 |
+| Price parsing | `CInt` failed on an empty price | An empty price gives 0 |
+| Result files | 6 columns in the minimum file | 9 columns: added the numeric "Цена, грн", "Основание", "Ссылка на сайт" |
+| Creating Excel | Tried Copy File (extra sheet "Comfy"), Create File (empty 0-byte file), Delete Sheet (for Google Sheets) | Create New Workbook + Write Range Workbook: one sheet, nothing extra |
+| Result verification | Only a line in the log | Plus two self-checks with Throw, the independent script `expected.py`, test A–D |
+| Delivery | Projects only | README, run log, test protocol, a results folder; without the `.local` cache, `__MACOSX`, `venv` |
+| Packages | Project 2 still had GSuite and a preview version of Excel | GSuite removed, Excel 3.7.2 in both projects |
 
-### Две самые поучительные истории
+### The two most instructive stories
 
-**1. Регулярка «умной» проверки наличия.** Первая версия определяла «нет в наличии» регулярным выражением по словам вроде «закончил/закінчил». Слово «закінчився» (украинская форма на MOYO) в шаблон не попало, и 41 недоступный товар MOYO считался доступным. Решение: отказаться от «умного» правила в пользу простого и проверяемого: в процессе 1 наличие нормализуется до пусто/текст, а в процессе 2 товар доступен, если «Наличие» пусто и цена больше 0. Это решение затем проверено на данных.
+**1. The regex of the "smart" availability check.** The first version defined "out of stock" with a regular expression over words like "закончил/закінчил". The word "закінчився" (the Ukrainian form on MOYO) did not get into the pattern, and 41 unavailable MOYO items counted as available. The solution: drop the "smart" rule in favour of a simple and verifiable one: in process 1 availability is normalised to empty/text, and in process 2 an item is available if "Наличие" is empty and the price is above 0. This decision was then checked on data.
 
-**2. Сбор останавливался на 144 строках.** На MOYO кнопка «Показати ще 24» была записана в селектор вместе с числом в тексте. Перед седьмой подгрузкой текст другой, кнопка не находилась, и сбор останавливался на 144 строках вместо 148. Ошибку нашли сравнением собранного с числом на сайте. Это и привело к автоматической проверке полноты по счётчику сайта и к селекторам по стабильным признакам ([раздел 4.2](#42-что-делает-каждый-scrape_)).
+**2. Scraping stopped at 144 rows.** On MOYO the button "Показати ще 24" was recorded in the selector together with the number in its text. Before the seventh load the text is different, the button was not found, and scraping stopped at 144 rows instead of 148. The error was found by comparing what was collected with the number on the site. That led to the automatic completeness check against the site counter and to selectors by stable attributes ([section 4.2](#42-what-each-scrape_-does)).
 
-> **Запомни.** Обе истории учат одному: «умное» правило, которое нельзя проверить на реальных данных, хуже простого, которое можно. И любую автоматизацию стоит сверять с независимым эталоном (счётчик сайта, пересчёт другим кодом).
+> **Remember.** Both stories teach one thing: a "smart" rule that cannot be checked on real data is worse than a simple one that can. And any automation is worth checking against an independent reference (the site counter, a re-computation by other code).
 
-## 13. Тестирование и проверка
+## 13. Testing and verification
 
-Работающий на реальных данных процесс ещё не значит правильный. Этот раздел отвечает на вопросы: какие проверки сделаны, зачем понадобился тест A–D и где границы проверки.
+A process that works on real data is not yet a correct process. This section answers the questions: which checks were done, why test A–D was needed and where the limits of the verification are.
 
-### 13.1. Проблема: часть логики не срабатывает на реальных данных
+### 13.1. The problem: part of the logic does not fire on real data
 
-На реальных данных (26.11.2026) цены во всех трёх магазинах по общим моделям совпали. Поэтому два статуса получились нулевыми:
+On real data (26.11.2026) the prices in all three shops for common models coincided. So two statuses came out as zero:
 
-* «Дороже минимальной цены»: 0 строк;
-* «Нет в наличии ни в одном магазине»: 0 строк.
+* "Дороже минимальной цены" (more expensive than the minimum): 0 rows;
+* "Нет в наличии ни в одном магазине" (out of stock in every shop): 0 rows.
 
-Если ветка кода ни разу не выполнилась, её правильность ничем не подтверждена: в ней может быть ошибка, а результат выглядит идеально. Для такой логики нужны специально подготовленные данные.
+If a code branch has never executed, its correctness is confirmed by nothing: it may contain an error while the result looks perfect. Such logic needs specially prepared data.
 
-> **Запомни.** Тест A–D создаёт ситуации, которых нет на реальных данных, и проверяет, что процесс ведёт себя как должно.
+> **Remember.** Test A–D creates situations that are absent from real data and checks that the process behaves as it should.
 
-### 13.2. Три слоя проверок
+### 13.2. Three layers of checks
 
-| Слой | Что проверяет | Когда |
+| Layer | What it checks | When |
 | --- | --- | --- |
-| Встроенные самопроверки ([раздел 10.3](#103-две-самопроверки-перед-записью)) | недоступный товар не в минимуме; сумма строк равна входу | при каждом запуске |
-| Независимый пересчёт `expected.py` | итоговые числа и статусы совпадают с расчётом на Python по тем же правилам | после запуска на реальных данных и на тестовых |
-| Контрольный тест A–D | ветки, не срабатывающие на реальных данных | один раз, на копии файлов |
+| Built-in self-checks ([section 10.3](#103-two-self-checks-before-writing)) | an unavailable item is not in the minimum; the row sum equals the input | on every run |
+| Independent re-computation `expected.py` | the totals and statuses match a Python calculation by the same rules | after a run on real data and on test data |
+| Control test A–D | the branches that do not fire on real data | once, on copies of files |
 
-### 13.3. `expected.py`: независимая проверка
+### 13.3. `expected.py`: the independent check
 
-Скрипт на Python (библиотека `openpyxl`) повторяет правила отдельно от UiPath:
+A Python script (library `openpyxl`) repeats the rules separately from UiPath:
 
-1. Читает три xlsx-файла из папки с результатами (аргумент командной строки или `results/2026-11-26`).
-2. Для каждой строки находит код `SM-[A-Z0-9]{5,}` (последнее вхождение), цену как число, наличие (пусто = в наличии).
-3. Классифицирует строки теми же шагами: нет кода → модель не во всех магазинах → нигде нет в наличии → не в наличии → дороже минимума → «МИНИМУМ» или «выбран другой» (лидер — минимальный приоритет среди магазинов с минимальной ценой).
-4. Печатает сводку: `Всего входных | Минимум | Остальные` и число строк по каждому статусу.
-5. Проверяет пригодность кодов для теста (по каждому из четырёх кодов печатает цены и наличие в трёх магазинах).
-6. Строит в памяти копию данных с правками A–D и печатает ожидаемую сводку для теста.
+1. Reads the three xlsx files from the results folder (a command-line argument or `results/2026-11-26`).
+2. For each row finds the code `SM-[A-Z0-9]{5,}` (the last occurrence), the price as a number, availability (empty = in stock).
+3. Classifies rows by the same steps: no code → the model is not in all shops → not in stock anywhere → not in stock → more expensive than the minimum → "МИНИМУМ" or "chosen another" (the leader is the minimal priority among shops with the minimum price).
+4. Prints a summary: `Всего входных | Минимум | Остальные` and the number of rows for each status.
+5. Checks the suitability of codes for the test (for each of the four codes prints prices and availability in the three shops).
+6. Builds in memory a copy of the data with the A–D edits and prints the expected summary for the test.
 
-Идея: результат UiPath сравнивается с результатом другого кода, написанного на другом языке. Если оба сходятся, вероятность, что оба ошибаются одинаково, мала.
+The idea: the UiPath result is compared with the result of other code written in another language. If both agree, the probability that both are wrong in the same way is small.
 
-> **Ограничения проверки.** `expected.py` реализует те же правила, что и процесс. Он надёжно ловит ошибки реализации (опечатки, неверный порядок условий), но не ошибки понимания задачи: если сама формулировка правила неверна, обе реализации ошибутся одинаково. Кроме того, скрипт пересчитывает входные данные и печатает сводку, но **не сравнивает построчно** выходные Excel-файлы с расчётом: сводку нужно сопоставить с журналом UiPath вручную. Автоматическое построчное сравнение вынесено в [возможные улучшения](#15-ограничения-и-возможные-улучшения).
+> **Limitations of the check.** `expected.py` implements the same rules as the process. It reliably catches implementation errors (typos, a wrong order of conditions), but not errors of understanding the task: if the very formulation of a rule is wrong, both implementations will be wrong the same way. In addition, the script recomputes the input data and prints a summary, but **does not compare line by line** the output Excel files with the calculation: the summary has to be matched with the UiPath log manually. Automatic line-by-line comparison is listed in [possible improvements](#15-limitations-and-possible-improvements).
 
-Результат на реальных данных: `Всего входных: 425 | Минимум: 104 | Остальные: 321`, что совпадает с журналом UiPath. При подготовке итоговые xlsx дополнительно пересчитаны отдельным скриптом: 425 / 104 / 321, среди победителей COMFY 98 и Foxtrot 6.
+The result on real data: `Всего входных: 425 | Минимум: 104 | Остальные: 321`, which matches the UiPath log. During preparation the final xlsx files were additionally recomputed with a separate script: 425 / 104 / 321, with COMFY 98 and Foxtrot 6 among the winners.
 
-Запуск (из папки проекта, где лежит `SamsungPriceAutomation.uipx`):
+Running (from the project folder, where `SamsungPriceAutomation.uipx` lies):
 
 ```bash
 python -m venv .venv
@@ -1574,803 +1581,804 @@ python -m venv .venv
 .venv/bin/python verification/expected.py                    # Windows: .venv\Scripts\python
 ```
 
-Чтобы проверить другую папку, передайте путь: `python verification/expected.py путь/к/папке`.
+To check another folder, pass the path: `python verification/expected.py path/to/folder`.
 
-### 13.4. Тест A–D: четыре правки
+### 13.4. Test A–D: four edits
 
-Тест выполнен на копиях входных файлов (рабочие файлы не тронуты). В репозитории копия лежит в [`results/test-A-D`](results/test-A-D). Параметры запуска: `in_OutputFolder` = папка копии, `in_MaxSpreadMinutes = 30`.
+The test was run on copies of the input files (the working files were not touched). In the repository the copy lies in [`results/test-A-D`](results/test-A-D). Run parameters: `in_OutputFolder` = the copy's folder, `in_MaxSpreadMinutes = 30`.
 
-| Тест | Файл и правка | Какую ветку проверяет | Ожидалось |
+| Test | File and edit | Which branch it checks | Expected |
 | --- | --- | --- | --- |
-| A | `moyo.xlsx`: цена SM-A077FLVGSEK изменена на 8299 (было 8699) | «Дороже минимальной цены» и выбор иного победителя | Победитель MOYO (8299), основание «Самая низкая цена среди магазинов в наличии»; COMFY и Foxtrot получают «Дороже минимальной цены» |
-| B | `foxtrot.xlsx`: у SM-A077FZGGSEK «Наличие» = «Товар закончился» | исключение недоступного товара, список магазинов с минимумом | Победитель COMFY; «Магазины с мин. ценой» = comfy.ua, moyo.ua; Foxtrot «Нет в наличии» |
-| C | `comfy.xlsx`: из названия SM-A077FZKGSEK удалён код | строка без кода | У COMFY «Нет кода модели…»; модель пропадает из минимума (у остальных двух магазинов она теперь «в 2 из 3») |
-| D | все три файла: SM-A085FDBGSEK помечена «Товар закончился» | «Нет в наличии ни в одном магазине» | Три строки с этим статусом; модели нет в минимуме |
+| A | `moyo.xlsx`: the price of SM-A077FLVGSEK changed to 8299 (was 8699) | "Дороже минимальной цены" and the choice of a different winner | Winner MOYO (8299), basis "Самая низкая цена среди магазинов в наличии"; COMFY and Foxtrot get "Дороже минимальной цены" |
+| B | `foxtrot.xlsx`: for SM-A077FZGGSEK "Наличие" = "Товар закончился" | exclusion of an unavailable item, the list of shops with the minimum | Winner COMFY; "Магазины с мин. ценой" = comfy.ua, moyo.ua; Foxtrot "Нет в наличии" |
+| C | `comfy.xlsx`: the code removed from the title of SM-A077FZKGSEK | a row without a code | COMFY "Нет кода модели…"; the model disappears from the minimum (the two other shops now have it "in 2 of 3") |
+| D | all three files: SM-A085FDBGSEK marked "Товар закончился" | "Нет в наличии ни в одном магазине" | Three rows with this status; the model is not in the minimum |
 
-**Ожидаемое и фактическое.** Ожидание считал `expected.py` до запуска; факт — журнал UiPath и файлы в `results/test-A-D`.
+**Expected and actual.** The expectation was computed by `expected.py` before the run; the actual values are the UiPath log and the files in `results/test-A-D`.
 
-| Показатель | Реальные данные | После правок A–D (ожидание = факт) |
+| Indicator | Real data | After edits A–D (expected = actual) |
 | --- | ---: | ---: |
-| Всего входных | 425 | 425 |
-| МИНИМУМ | 104 | 102 (модели C и D выпали) |
-| Остальные | 321 | 323 |
-| Цена равна минимальной, выбран другой | 193 | 186 |
-| Модель только в 2 из 3 | 58 | 60 |
-| Модель только в 1 из 3 | 46 | 46 |
-| Нет в наличии | 15 | 16 |
-| Нет кода модели | 9 | 10 |
-| Нет в наличии ни в одном магазине | 0 | 3 |
-| Дороже минимальной цены | 0 | 2 |
+| Total input | 425 | 425 |
+| МИНИМУМ | 104 | 102 (models C and D dropped out) |
+| Other | 321 | 323 |
+| Price equals the minimum, another chosen | 193 | 186 |
+| Model only in 2 of 3 | 58 | 60 |
+| Model only in 1 of 3 | 46 | 46 |
+| Out of stock | 15 | 16 |
+| No model code | 9 | 10 |
+| Out of stock in every shop | 0 | 3 |
+| More expensive than the minimum | 0 | 2 |
 
-Журнал UiPath на тестовых данных: `Всего входных: 425 | Минимум: 102 | Остальные: 323 | Сумма: 425`, время 5–6 секунд. Совпало с `expected.py` по всем статусам. Протокол: [`docs/test_protocol.txt`](docs/test_protocol.txt).
+The UiPath log on the test data: `Всего входных: 425 | Минимум: 102 | Остальные: 323 | Сумма: 425`, time 5–6 seconds. It matched `expected.py` for all statuses. Protocol: [`docs/test_protocol.txt`](docs/test_protocol.txt).
 
-> **Пример: как читать арифметику.** Тест C убирает код у COMFY: две оставшиеся строки этой модели (Foxtrot, MOYO) получают «Модель есть только в 2 из 3» (+2), а строка COMFY «Нет кода» (+1). Тест D добавляет 3 строки «Нет в наличии ни в одном». Тест A добавляет 2 строки «Дороже минимальной цены». Минимум уменьшился на 2: модели C и D больше не побеждают, а A и B победители сохранили.
+> **Example: how to read the arithmetic.** Test C removes the code at COMFY: the two remaining rows of this model (Foxtrot, MOYO) get "Модель есть только в 2 из 3" (+2), and the COMFY row gets "Нет кода" (+1). Test D adds 3 rows "Нет в наличии ни в одном". Test A adds 2 rows "Дороже минимальной цены". The minimum decreased by 2: models C and D no longer win, while A and B kept their winners.
 
-**Как повторить тест A–D.** Скопируйте `results/test-A-D` в другую папку (чтобы не менять закоммиченные файлы), затем запустите `SamsungComparison/Main.xaml`, задав `in_OutputFolder` = путь к копии. Проверка времени записи (Ворота 1) пройдёт, потому что у только что скопированных файлов время записи совпадает.
+**How to repeat test A–D.** Copy `results/test-A-D` into another folder (so as not to change the committed files), then run `SamsungComparison/Main.xaml`, setting `in_OutputFolder` = the path of the copy. The write-time check (Gate 1) will pass, because freshly copied files have matching write times.
 
-### 13.5. Что ещё было проверено в ходе работы
+### 13.5. What else was checked during the work
 
-* Количество строк каждого сайта сверяется с числом, которое показывает сам сайт (журнал: `заявлено на сайте: 169 | собрано: 169`, 109/109, 148/147).
-* В «Остальных записях» у каждой строки есть читаемая причина (статус), а в минимуме есть «Основание».
-* Время работы: сбор 2 мин 17 с, сравнение 6–7 с.
-* При повторном запуске файлы перезаписываются (Create New Workbook с режимом Replace), а не дописываются.
+* The number of rows of each site is compared with the number the site itself shows (log: `заявлено на сайте: 169 | собрано: 169`, 109/109, 148/147).
+* In "Остальные записи" every row has a readable reason (the status), and the minimum has a "Основание".
+* Run time: scraping 2 min 17 s, comparison 6–7 s.
+* On a re-run the files are overwritten (Create New Workbook with mode Replace), not appended to.
 
-### 13.6. Что не проверялось
+### 13.6. What was not checked
 
-| Не проверялось | Комментарий |
+| Not checked | Comment |
 | --- | --- |
-| Запуск на Windows и в других версиях Studio | проект создан в Studio 2026.0.204 (Preview) на macOS; в сопроводительном письме это оговорено |
-| Работа на Orchestrator, под управлением планировщика | запуск из Studio вручную |
-| Автоматические тесты UiPath (Test Cases) | пакет `UiPath.Testing.Activities` подключён, но тест-кейсы не созданы |
-| Устойчивость к смене вёрстки | селекторы привязаны к текущей разметке |
-| Корректность «наличия» внутри карточки товара | наличие определено по листингу |
-| Основание «Минимальная цена в M из N магазинов в наличии» | на реальных данных и в тестах A–D этот вариант не встретился ни разу (встретились три других) |
+| A run on Windows and in other Studio versions | the project was created in Studio 2026.0.204 (Preview) on macOS; the cover e-mail says so |
+| Operation in Orchestrator, under a scheduler | runs were started manually from Studio |
+| Automatic UiPath tests (Test Cases) | the package `UiPath.Testing.Activities` is connected, but no test cases were created |
+| Resilience to layout changes | selectors are tied to the current markup |
+| Correctness of "availability" inside the product card | availability is determined from the listing |
+| The basis "Минимальная цена в M из N магазинов в наличии" | this variant did not occur even once on real data or in tests A–D (the three other variants occurred) |
 
-## 14. Запуск проекта
+## 14. Running the project
 
-### 14.1. Требования
+### 14.1. Requirements
 
-| Что нужно | Подробности |
+| What is needed | Details |
 | --- | --- |
-| Компьютер | Mac на Apple silicon (M1 или новее), macOS 14 Sonoma или новее, не менее 8 ГБ свободного места. Это требования UiPath для Studio on macOS; Intel-Mac не поддерживаются ([документация UiPath](https://docs.uipath.com/studio/standalone/latest/user-guide/studio-on-macos)) |
-| UiPath Studio | **2026.0.204** (STS, Preview), лицензия Community. Studio on macOS находится в статусе Public Preview, UiPath не рекомендует Preview для production. Вместе со Studio устанавливается UiPath Assistant |
-| Тип проекта | кросс-платформенный (Portable). На macOS открываются только такие проекты; в более старой версии Studio проект может не открыться |
-| Пакет UI Automation | `UiPath.UIAutomation.Activities` версии 26.10 или новее (в проектах 26.10.x), версии зафиксированы в `project.json` каждого проекта |
-| Браузер | Google Chrome с расширением UiPath: Studio → Tools → UiPath Extensions → Chrome. Проверить установку можно на `chrome://extensions` |
-| Разрешения macOS | при первом указании элемента macOS запросит доступ для UiPath UIAutomation: включите его в Системных настройках → Конфиденциальность и безопасность и повторите действие |
-| Excel | не нужен: Workbook-активности работают с файлом напрямую. Надстройки Excel (Add-in) в Studio on macOS недоступны, проект в них не нуждается |
-| Сеть | интернет и доступ к трём сайтам магазинов |
-| Python (необязательно) | 3.8+ и `openpyxl==3.1.5` только для скрипта проверки |
+| Computer | A Mac with Apple silicon (M1 or newer), macOS 14 Sonoma or newer, at least 8 GB of free space. These are UiPath's requirements for Studio on macOS; Intel Macs are not supported ([UiPath documentation](https://docs.uipath.com/studio/standalone/latest/user-guide/studio-on-macos)) |
+| UiPath Studio | **2026.0.204** (STS, Preview), Community licence. Studio on macOS has the status Public Preview, and UiPath does not recommend Preview for production. UiPath Assistant is installed together with Studio |
+| Project type | cross-platform (Portable). Only such projects open on macOS; in an older Studio version the project may not open |
+| UI Automation package | `UiPath.UIAutomation.Activities` version 26.10 or newer (26.10.x in the projects); versions are pinned in the `project.json` of each project |
+| Browser | Google Chrome with the UiPath extension: Studio → Tools → UiPath Extensions → Chrome. Installation can be checked at `chrome://extensions` |
+| macOS permissions | on the first element indication macOS will ask for access for UiPath UIAutomation: enable it in System Settings → Privacy & Security and repeat the action |
+| Excel | not needed: the Workbook activities work with the file directly. Excel add-ins are unavailable in Studio on macOS, and the project does not need them |
+| Network | the internet and access to the three shop sites |
+| Python (optional) | 3.8+ and `openpyxl==3.1.5` only for the verification script |
 
-Если пакет `UiPath.Excel.Activities` не находится, в Studio не хватает ленты пакетов: Управление пакетами (Manage Packages, ⌃⌘P) → Настройки → Источники → добавить ленту.
+If the package `UiPath.Excel.Activities` is not found, Studio lacks a package feed: Manage Packages (⌃⌘P) → Settings → Sources → add a feed.
 
-### 14.2. Что запускать и в каком порядке
+### 14.2. What to run and in what order
 
-| Шаг | Проект и файл | Что происходит | Время | Результат |
+| Step | Project and file | What happens | Time | Result |
 | :---: | --- | --- | --- | --- |
-| 1 | `SamsungScraping/Main.xaml` | робот открывает три сайта по очереди, собирает таблицы, проверяет полноту, сохраняет Excel | около 2–3 минут (в журнале 00:02:17) | `comfy.xlsx`, `foxtrot.xlsx`, `moyo.xlsx` |
-| 2 | `SamsungComparison/Main.xaml` | процесс читает три файла, считает, пишет два итоговых файла | 6–7 секунд | `Минимальная стоимость.xlsx`, `Остальные записи.xlsx` |
+| 1 | `SamsungScraping/Main.xaml` | the robot opens three sites in turn, collects tables, checks completeness, saves Excel | about 2–3 minutes (00:02:17 in the log) | `comfy.xlsx`, `foxtrot.xlsx`, `moyo.xlsx` |
+| 2 | `SamsungComparison/Main.xaml` | the process reads three files, calculates, writes two result files | 6–7 seconds | `Минимальная стоимость.xlsx`, `Остальные записи.xlsx` |
 
-**Порядок важен:** процесс 2 читает файлы, которые создаёт процесс 1, и требует, чтобы они были записаны в пределах 30 минут друг от друга.
+**The order matters:** process 2 reads the files that process 1 creates, and requires them to be written within 30 minutes of each other.
 
-Как запустить в Studio:
+How to run in Studio:
 
-1. Откройте `SamsungPriceAutomation.uipx` в UiPath Studio.
-2. В Explorer выберите проект **SamsungScraping** и откройте `Main.xaml`.
-3. Запустите файл: по документации UiPath для macOS Debug File — ⌥⌘R, Run File — ⌃⌥⌘R (или кнопки Debug/Run на ленте). Около 2–3 минут не трогайте браузер: Chrome открывает вкладки сайтов сам.
-4. Дождитесь строки `Выполнение SamsungScraping завершено` в панели «Вывод» и убедитесь, что для каждого магазина «заявлено на сайте» и «собрано» совпадают в пределах допуска.
-5. Откройте проект **SamsungComparison**, его `Main.xaml`, запустите так же. Через несколько секунд появятся два итоговых файла, а в журнале строка `Всего входных: … | Минимум: … | Остальные: … | Сумма: …`. Условие успеха одно: `Минимум + Остальные` равно `Всего входных`.
+1. Open `SamsungPriceAutomation.uipx` in UiPath Studio.
+2. In the Explorer select the project **SamsungScraping** and open `Main.xaml`.
+3. Run the file: per the UiPath documentation for macOS, Debug File is ⌥⌘R, Run File is ⌃⌥⌘R (or the Debug/Run buttons on the ribbon). Do not touch the browser for about 2–3 minutes: Chrome opens the site tabs by itself.
+4. Wait for the line `Выполнение SamsungScraping завершено` in the Output panel and make sure that for every shop "declared on the site" and "collected" match within the tolerance.
+5. Open the project **SamsungComparison**, its `Main.xaml`, run it the same way. A few seconds later the two result files appear, and the log shows the line `Всего входных: … | Минимум: … | Остальные: … | Сумма: …`. There is one success condition: `Минимум + Остальные` equals `Всего входных`.
 
-Контрольный список перед запуском:
+Pre-run checklist:
 
-* [ ] Chrome с расширением UiPath запущен.
-* [ ] Файлы xlsx закрыты в Excel и Numbers.
-* [ ] В `Main` процесса 1 заданы нужные URL (или оставлены по умолчанию).
-* [ ] Окно «Список ошибок» пусто.
-* [ ] Сначала процесс 1, потом процесс 2 (в пределах 30 минут).
-* [ ] После запуска: «заявлено / собрано» совпадают (в пределах допуска), `Сумма` равна `Всего входных`.
+* [ ] Chrome with the UiPath extension is running.
+* [ ] The xlsx files are closed in Excel and Numbers.
+* [ ] The needed URLs are set in the process 1 `Main` (or left as default).
+* [ ] The Error list window is empty.
+* [ ] Process 1 first, then process 2 (within 30 minutes).
+* [ ] After the run: "declared / collected" match (within the tolerance), `Сумма` equals `Всего входных`.
 
-### 14.3. Куда сохраняются файлы и как это изменить
+### 14.3. Where the files are saved and how to change it
 
-По умолчанию файлы сохраняются в `Документы/UiPath/output` текущего пользователя (на macOS это `~/Documents/UiPath/output`), никакие пути править не нужно. Папка строится от «Документов» через `Environment.GetFolderPath`, поэтому работает на любом компьютере. Чтобы использовать другую папку, задайте один и тот же `in_OutputFolder` в обоих процессах. Для контрольного теста значение `in_OutputFolder` задавалось в панели аргументов `Main.xaml` (Диспетчер данных → Аргументы), после теста его очистили.
+By default the files are saved to `Documents/UiPath/output` of the current user (on macOS this is `~/Documents/UiPath/output`), no paths need editing. The folder is built from "Documents" through `Environment.GetFolderPath`, so it works on any computer. To use another folder, set the same `in_OutputFolder` in both processes. For the control test the value of `in_OutputFolder` was set in the arguments panel of `Main.xaml` (Data Manager → Arguments), and cleared after the test.
 
-### 14.4. Аргументы процессов
+### 14.4. Process arguments
 
 **`SamsungScraping/Main.xaml`**
 
-| Аргумент | По умолчанию | Смысл |
+| Argument | Default | Meaning |
 | --- | --- | --- |
-| `in_MinCoverage` | `0.95` | минимальная доля заявленного сайтом числа товаров, которую нужно собрать |
-| `in_OutputFolder` | пусто | пусто означает `Документы/UiPath/output` |
+| `in_MinCoverage` | `0.95` | the minimum share of the site-declared item count that must be collected |
+| `in_OutputFolder` | empty | empty means `Documents/UiPath/output` |
 
 **`SamsungComparison/Main.xaml`**
 
-| Аргумент | По умолчанию | Смысл |
+| Argument | Default | Meaning |
 | --- | --- | --- |
-| `in_OutputFolder` | пусто | папка с входными и итоговыми файлами, пусто означает `Документы/UiPath/output` |
-| `in_InputFiles` | `comfy.xlsx,foxtrot.xlsx,moyo.xlsx` | имена входных файлов, строго в этом порядке |
-| `in_MaxSpreadMinutes` | `30` | допустимый разброс времени записи входных файлов, минут |
-| `in_PriorityList` | `comfy.ua,foxtrot.com.ua,moyo.ua` | приоритет магазинов при равной цене |
-| `in_MinFileName` | `Минимальная стоимость.xlsx` | имя файла с минимальными ценами |
-| `in_RestFileName` | `Остальные записи.xlsx` | имя файла с остальными записями |
+| `in_OutputFolder` | empty | the folder with input and result files, empty means `Documents/UiPath/output` |
+| `in_InputFiles` | `comfy.xlsx,foxtrot.xlsx,moyo.xlsx` | the names of the input files, strictly in this order |
+| `in_MaxSpreadMinutes` | `30` | the allowed spread of the input files' write time, minutes |
+| `in_PriorityList` | `comfy.ua,foxtrot.com.ua,moyo.ua` | shop priority at an equal price |
+| `in_MinFileName` | `Минимальная стоимость.xlsx` | the name of the minimum-price file |
+| `in_RestFileName` | `Остальные записи.xlsx` | the name of the other-rows file |
 
-Аргументы вспомогательных файлов (`Scrape_*.xaml`, `Common_ValidateAndSave.xaml`) описаны в [разделах 4](#42-что-делает-каждый-scrape_) и [5](#51-входы).
+The arguments of the auxiliary files (`Scrape_*.xaml`, `Common_ValidateAndSave.xaml`) are described in [sections 4](#42-what-each-scrape_-does) and [5](#51-inputs).
 
-### 14.5. Ожидаемый вывод
+### 14.5. Expected output
 
-Журнал боевого запуска приведён в [разделе 11.6](#116-журнал-запуска). Числа на живых сайтах будут другими: цены, наличие и количество товаров меняются.
+The log of the real run is given in [section 11.6](#116-the-run-log). Numbers on live sites will differ: prices, availability and item counts change.
 
-### 14.6. Диагностика ошибок
+### 14.6. Error diagnostics
 
-**Алгоритм диагностики.**
+**The diagnostic algorithm.**
 
-1. Прочитайте сообщение об ошибке целиком: оно называет активность и причину.
-2. Откройте Call Stack (Стек вызовов): видно, какой файл и какая активность упали.
-3. Посмотрите «Локальные» (Locals): значения аргументов и переменных в момент падения.
-4. Воспроизведите на минимальном куске (отключите остальные активности, запустите только проблемный).
-5. Исправьте причину, а не симптом (например, исправьте селектор, а не добавляйте Continue On Error).
+1. Read the error message in full: it names the activity and the cause.
+2. Open the Call Stack: it shows which file and which activity failed.
+3. Look at "Locals": the values of arguments and variables at the moment of the failure.
+4. Reproduce on a minimal piece (disable the other activities, run only the problematic one).
+5. Fix the cause, not the symptom (for example, fix the selector instead of adding Continue On Error).
 
-**Сообщения самого проекта:**
+**Messages of the project itself:**
 
-| Сообщение | Причина | Что делать |
+| Message (Russian, as in the log) | Cause | What to do |
 | --- | --- | --- |
-| `…: собрано N строк, на сайте заявлено M` | собрано меньше `in_MinCoverage` от заявленного | сайт мог изменить разметку или страница не догрузилась; закройте лишние вкладки, повторите запуск; при повторении обновите селекторы в Object Repository. Прежний Excel-файл не тронут |
-| `…: счётчик товаров на сайте не прочитан («…»), полнота сбора не проверена` | не найден элемент со счётчиком товаров или в нём нет числа | проверьте, что открыт нужный раздел магазина, при необходимости обновите селектор счётчика |
-| `in_MinCoverage должен быть в диапазоне (0; 1], получено …` | неверный параметр | задайте число от 0 (не включая) до 1 включительно |
-| `Критическая ошибка процесса: …`, затем `Ошибка сбора данных: …` (из `Main.xaml` процесса 1) | ошибка не прошла после двух повторов | смотрите причину после двоеточия и в панели «Вывод»; сайт можно перезапустить отдельно через его `Scrape_*.xaml` |
-| `ОШИБКА: файлы (…) не найдены в … или записаны разными запусками (разброс больше N мин). Сначала запустите SamsungScraping.` | процесс 2 не нашёл три файла или они созданы в разное время | сначала выполните процесс 1 целиком; проверьте, что `in_OutputFolder` в обоих процессах одинаковый |
-| `Входные файлы не прошли проверку структуры: …` | нет нужной колонки, пустая таблица или неверный порядок имён в `in_InputFiles` | не редактируйте структуру файлов процесса 1 вручную; запустите процесс 1 заново |
-| `Обнаружен магазин, не указанный в списке in_PriorityList (…)` | домен в данных не совпал с настройкой (сменился домен, лишний `www`) | приведите `in_PriorityList` к реальным доменам |
-| `Ошибка самопроверки: в таблицу минимальных цен попал товар без наличия!` | нарушена логика `ВНаличии` или `МинЦена` | искать в проходах 1–2 |
-| `Ошибка самопроверки: сумма строк в итоговых таблицах (…) не равна числу входных (…)` | строка потеряна или задвоена фильтрами | проверить фильтры Keep и Remove |
-| `Ошибка сравнения: …` | любая ошибка внутри Try процесса 2 | по тексту найти активность; см. стек |
-| Excel-файл не перезаписывается или процесс не стартует | файл открыт в Excel или Numbers | закройте файлы из папки вывода и повторите запуск |
+| `…: собрано N строк, на сайте заявлено M` (collected N rows, the site declares M) | less than `in_MinCoverage` of the declared count was collected | the site may have changed its markup or the page did not finish loading; close extra tabs, run again; if it repeats, update the selectors in the Object Repository. The previous Excel file is untouched |
+| `…: счётчик товаров на сайте не прочитан («…»), полнота сбора не проверена` (the product counter was not read) | the element with the counter was not found or contains no number | make sure the right shop section is open, update the counter selector if needed |
+| `in_MinCoverage должен быть в диапазоне (0; 1], получено …` (must be in the range (0; 1]) | a wrong parameter | set a number from 0 (exclusive) to 1 (inclusive) |
+| `Критическая ошибка процесса: …`, then `Ошибка сбора данных: …` (from the `Main.xaml` of process 1) | an error that survived two retries | read the cause after the colon and in the Output panel; the site can be re-run separately through its `Scrape_*.xaml` |
+| `ОШИБКА: файлы (…) не найдены в … или записаны разными запусками (разброс больше N мин). Сначала запустите SamsungScraping.` | process 2 did not find the three files, or they were created at different times | run process 1 completely first; check that `in_OutputFolder` is the same in both processes |
+| `Входные файлы не прошли проверку структуры: …` (input files failed the structure check) | a needed column is missing, the table is empty, or the order of names in `in_InputFiles` is wrong | do not edit the structure of process 1 files by hand; run process 1 again |
+| `Обнаружен магазин, не указанный в списке in_PriorityList (…)` (a shop not listed in `in_PriorityList`) | a domain in the data did not match the setting (the domain changed, an extra `www`) | bring `in_PriorityList` in line with the real domains |
+| `Ошибка самопроверки: в таблицу минимальных цен попал товар без наличия!` (self-check error: an out-of-stock item got into the minimum table) | the logic of `ВНаличии` or `МинЦена` is broken | look in passes 1–2 |
+| `Ошибка самопроверки: сумма строк в итоговых таблицах (…) не равна числу входных (…)` (self-check error: the row sum does not match) | a row was lost or doubled by the filters | check the Keep and Remove filters |
+| `Ошибка сравнения: …` (comparison error) | any error inside the Try of process 2 | find the activity from the text; see the stack |
+| An Excel file is not overwritten or the process does not start | the file is open in Excel or Numbers | close the files from the output folder and run again |
 
 <details>
-<summary>Сбор данных (процесс 1): симптомы при разработке</summary>
+<summary>Scraping (process 1): symptoms during development</summary>
 
-| Симптом | Причина | Решение |
+| Symptom | Cause | Solution |
 | --- | --- | --- |
-| «Указанный элемент не принадлежит целевому приложению/браузеру» | блок браузера переключился со «страницы» на «окно приложения» | Cmd+Z один-два раза, пока снова не появится строка URL |
-| `TimeoutException` («Истекло время ожидания считывания данных») в Extract Table Data | страница не прогрузилась или вкладка не та | свой блок на каждый сайт: «открыть, если не открыта / закрыть всегда»; при необходимости Delay |
-| Мастер показывает 42 строки вместо 112 | не настроена кнопка «Далее» | настроить Next link в мастере |
-| «Не удалось определить шаблон, укажите другой элемент образца» | образец взят у карточки с иной разметкой | выбрать другие образцы |
-| На MOYO 144 вместо 148 | в селекторе кнопки зашит текст «Показати ще 24» | селектор по тегу, классу и `data-testid` |
-| На MOYO 258 строк, из них у 111 нет цены | мастер принял цветные кружки за строки | фильтр по непустой цене и Warn в журнал |
-| Лишний текст (цена, кешбэк) в колонке «Наличие» MOYO | мастер захватил соседние элементы | цикл нормализации: пусто или «Товар закінчився» |
-| Файл xlsx из процесса 1 пуст (один заголовок) | раньше проверка полноты только писала Warn | Throw вместо Warn; запись только после проверки |
-| Падение в `Common_ValidateAndSave` на Get Text «169 товаров» при сборе Foxtrot | при выделении «Extract as Workflow» в общий файл попали лишние активности (чтение счётчика COMFY) | в `Common` оставить только проверку и запись; счётчик читать в `Scrape_*` |
-| Пустая или неразобранная цена | `CInt` на пустой строке | регулярка `[^0-9]` и 0 для пустой |
+| "The specified element does not belong to the target application/browser" | the browser block switched from "page" to "application window" | Cmd+Z once or twice until the URL line appears again |
+| `TimeoutException` ("Timed out waiting to read data") in Extract Table Data | the page did not load or the tab is not the right one | a separate block for each site: "open if not open / close always"; Delay if needed |
+| The wizard shows 42 rows instead of 112 | the "Next" button is not configured | configure the Next link in the wizard |
+| "Could not determine the template, specify another sample element" | the sample is taken from a card with different markup | choose other samples |
+| 144 instead of 148 on MOYO | the text "Показати ще 24" is baked into the button selector | a selector by tag, class and `data-testid` |
+| 258 rows on MOYO, 111 of them without a price | the wizard took the colour circles for rows | a filter by non-empty price and a Warn to the log |
+| Extra text (price, cashback) in the MOYO "Наличие" column | the wizard captured neighbouring elements | a normalisation loop: empty or "Товар закінчився" |
+| The process 1 xlsx file is empty (one header row) | earlier the completeness check only wrote Warn | Throw instead of Warn; write only after the check |
+| A failure in `Common_ValidateAndSave` on Get Text "169 товаров" while scraping Foxtrot | when extracting "Extract as Workflow" into the common file, extra activities came along (reading the COMFY counter) | keep only the check and write in `Common`; read the counter in `Scrape_*` |
+| An empty or unparsed price | `CInt` on an empty string | the regex `[^0-9]` and 0 for an empty one |
 
 </details>
 
 <details>
-<summary>Excel: симптомы при разработке</summary>
+<summary>Excel: symptoms during development</summary>
 
-| Симптом | Причина | Решение |
+| Symptom | Cause | Solution |
 | --- | --- | --- |
-| `FileNotFoundException` в Write Range | файла ещё нет | сначала Create New Workbook |
-| `Archive file cannot be size 0` (`FileFormatException`) | Create File создаёт пустой файл 0 байт, а xlsx это ZIP | использовать Create New Workbook |
-| В новом файле лишний лист «Comfy» | файл получен Copy File из другого | Create New Workbook с нужным именем листа |
-| Два листа в файле | имена листа в Create и Write не совпадают | одно и то же имя в обеих активностях |
-| «Option Strict On не разрешает неявные преобразования ILocalResource к Workbook» | ресурс подставлен в поле «Книга» | путь в поле File, «Книгу» оставить пустой |
-| Delete Sheet предлагает активность Google Таблиц | выбрана активность из пакета GSuite | не нужна; пакет убран из проекта |
-| Ошибка записи в файл | файл открыт в Excel или Numbers | закрыть файл |
-| Пакет `UiPath.Excel.Activities` не находится | в Studio на Mac не было ленты пакетов | добавить ленту: Управление пакетами → Настройки → Источники |
+| `FileNotFoundException` in Write Range | the file does not exist yet | Create New Workbook first |
+| `Archive file cannot be size 0` (`FileFormatException`) | Create File makes an empty 0-byte file, and xlsx is a ZIP | use Create New Workbook |
+| An extra sheet "Comfy" in a new file | the file was obtained by Copy File from another | Create New Workbook with the needed sheet name |
+| Two sheets in a file | the sheet names in Create and Write do not match | the same name in both activities |
+| "Option Strict On disallows implicit conversions from ILocalResource to Workbook" | the resource was put into the "Workbook" field | the path in the File field, leave "Workbook" empty |
+| Delete Sheet offers a Google Sheets activity | an activity from the GSuite package was chosen | not needed; the package was removed from the project |
+| A write error | the file is open in Excel or Numbers | close the file |
+| The package `UiPath.Excel.Activities` is not found | Studio on Mac had no package feed | add a feed: Manage Packages → Settings → Sources |
 
 </details>
 
 <details>
-<summary>Studio и выражения: симптомы при разработке</summary>
+<summary>Studio and expressions: symptoms during development</summary>
 
-| Симптом | Причина | Решение |
+| Symptom | Cause | Solution |
 | --- | --- | --- |
-| «Integer не может быть преобразован в String» | новая переменная по умолчанию имеет тип String | сменить тип: Int32, DataTable (Browse for Types…) |
-| `Min()` на пустой последовательности даёт ошибку | нет товара в наличии | `.DefaultIfEmpty(0).Min()` |
-| Выражение `CInt("")` падает | пустая цена | проверка на пустоту и 0 |
-| Недоступные товары MOYO считались доступными | регулярка наличия не учла «закінчився» (41 недоступный товар) | простое правило: «Наличие» пусто и цена больше 0 |
+| "Integer cannot be converted to String" | a new variable has type String by default | change the type: Int32, DataTable (Browse for Types…) |
+| `Min()` on an empty sequence gives an error | no item in stock | `.DefaultIfEmpty(0).Min()` |
+| The expression `CInt("")` fails | an empty price | check for empty and use 0 |
+| Unavailable MOYO items counted as available | the availability regex did not account for "закінчився" (41 unavailable items) | a simple rule: "Наличие" is empty and the price is above 0 |
 
 </details>
 
 <details>
-<summary>Поведение, которое не ошибка, а проектное решение</summary>
+<summary>Behaviour that is not an error but a design decision</summary>
 
-| Наблюдение | Объяснение |
+| Observation | Explanation |
 | --- | --- |
-| Упал COMFY, а Foxtrot и MOYO не запускались | `Main` останавливается при окончательной ошибке (fail-fast): процесс 2 требует три файла из одного запуска |
-| MOYO: заявлено 148, собрано 147 | одна карточка без цены не попала в файл; допуск 5 % рассчитан на такие случаи |
-| Цены у всех магазинов совпали | факт данных; победитель определяется наличием и приоритетом |
-| Foxtrot победил у 6 моделей | допущение «все позиции Foxtrot в наличии» |
-| Минимум 104, всего 179 кодов | в 104 кодах есть все три магазина; ещё 29 в двух и 46 в одном магазине |
+| COMFY failed, and Foxtrot and MOYO did not start | `Main` stops on a final error (fail-fast): process 2 requires three files from one run |
+| MOYO: declared 148, collected 147 | one card without a price did not get into the file; the 5 % tolerance is meant for such cases |
+| Prices coincided in all shops | a fact of the data; the winner is defined by availability and priority |
+| Foxtrot won for 6 models | the assumption "all Foxtrot items are in stock" |
+| Minimum 104, 179 codes in total | 104 codes exist in all three shops; another 29 in two and 46 in one shop |
 
 </details>
 
-## 15. Ограничения и возможные улучшения
+## 15. Limitations and possible improvements
 
-Этот раздел собирает всё, что реализовано не полностью или опирается на допущение. Знать слабые места решения так же важно, как знать сильные: часть из них описана выше, часть собрана здесь одним списком.
+This section collects everything that is not fully implemented or rests on an assumption. Knowing the weak points of a solution is as important as knowing its strong ones: some of them are described above, some are gathered here in one list.
 
-### 15.1. Ограничения и допущения
+### 15.1. Limitations and assumptions
 
-| № | Ограничение | Последствие | Где подробнее |
+| № | Limitation | Consequence | Details |
 | :---: | --- | --- | --- |
-| 1 | **Foxtrot не показывает наличие в листинге**, все 109 его позиций считаются доступными | это допущение, а не подтверждение наличия на складе; от него зависят 6 строк-победителей Foxtrot | [6.2](#62-как-определяется-наличие-товара), [10.7](#107-допущения-и-договорённости) |
-| 2 | **Полнота проверяется с допуском 95 % и округлением вниз** (`Floor(siteCount × in_MinCoverage)`) | защищает от крупных обрывов, но не гарантирует полный каталог: для MOYO порог 140 из 148, и результат из 144 строк прошёл бы | [5.3](#53-сценарии) |
-| 3 | **Конфигурация лежит в `Main.xaml` процесса 1**: URL разделов, имена файлов и листов | нельзя утверждать, что магазины полностью динамические; добавление магазина требует нового `Scrape_*.xaml` и нового вызова | [4.1](#41-оркестратор-mainxaml) |
-| 4 | **Сравнение рассчитано ровно на три Excel-файла**; имена листов (`Comfy`, `Foxtrot`, `Moyo`) прописаны в процессе 2 | добавление магазина требует изменений в обоих процессах; смена `in_SheetName` в процессе 1 ломает чтение | [7.4](#74-чтение-файлов) |
-| 5 | **Проверка «один запуск» опирается на время записи файлов** (до 30 минут) | это эвристика: она отсекает заведомо старые файлы, но не доказывает общий запуск | [7.3](#73-ворота-1-файлы-существуют-и-записаны-одним-запуском) |
-| 6 | **`expected.py` пересчитывает входные данные и печатает сводку**, но не сравнивает построчно выходные Excel | нельзя называть его полной автоматической проверкой выходных файлов; он реализует те же правила и ловит ошибки реализации, но не ошибки понимания задачи | [13.3](#133-expectedpy-независимая-проверка) |
-| 7 | **В процессе нет отправки email**: письмо с результатами отправлялось отдельно | пункт задания 2.6 выполнен вне решения | [1.2](#12-как-каждый-пункт-выполнен-в-решении) |
-| 8 | **Селекторы привязаны к заголовкам и разметке страниц** (`<html title='...'>`, классы, `data-testid`) | если сайт сменит заголовок или вёрстку, их нужно обновить в Object Repository | [4.2](#42-что-делает-каждый-scrape_) |
-| 9 | **Фиксированная пауза** `Delay 00:00:05` в `Scrape_Comfy` | пауза не зависит от скорости загрузки страницы | [4.2](#42-что-делает-каждый-scrape_) |
-| 10 | **9 позиций без кода `SM-…`** (8 Refurbished на MOYO и 1 карточка Foxtrot) не сопоставляются | они попадают в «Остальные записи» со статусом «Нет кода модели»; нечёткое сопоставление по названию не реализовано сознательно | [8.4](#84-чего-проект-не-делает) |
-| 11 | **Цены в наличии у всех общих моделей одинаковы**, поэтому победитель определяется приоритетом | это факт данных; предположение, что это рекомендованные цены производителя, не доказано | [11.2](#112-по-магазинам) |
-| 12 | **Ветки «Дороже минимальной цены» и «Нет в наличии ни в одном магазине»** не срабатывают на реальных данных; четвёртый вариант «Основания» («Минимальная цена в M из N магазинов») не встретился ни в данных, ни в тесте A–D | первые две проверены тестом A–D; четвёртый вариант текста остаётся непроверенным | [9.4](#94-проход-3-решение-для-каждой-строки), [13.4](#134-тест-ad-четыре-правки) |
-| 13 | **Производительность**: проходы 2 и 3 перебирают всю таблицу для каждой строки (около 180 тысяч сравнений на выражение) | для 425 строк это 6–7 секунд; на десятках тысяч строк нужна группировка | [9.7](#97-производительность-и-ограничения) |
-| 14 | **Проверка `in_MinCoverage` продублирована** в каждом `Scrape_*` и в `Common_ValidateAndSave` | небольшое оставшееся дублирование | [4.2](#42-что-делает-каждый-scrape_) |
-| 15 | **Версии пакетов в двух проектах различаются**: UIAutomation 26.10.9 и 26.10.10, WebAPI 2.5.2 и 2.6.0-preview | проекты собираются и работают, но одинаковые версии были бы аккуратнее | `project.json` обоих проектов |
-| 16 | **Запуск проверялся только в Studio on macOS** (Preview, Apple silicon) | на Windows и под Orchestrator не проверялся; Preview-версия Studio не рекомендована UiPath для production | [13.6](#136-что-не-проверялось), [14.1](#141-требования) |
+| 1 | **Foxtrot does not show availability in its listing**, all 109 of its items are treated as available | this is an assumption, not a confirmation of real stock; 6 winner rows of Foxtrot depend on it | [6.2](#62-how-product-availability-is-determined), [10.7](#107-assumptions-and-agreements) |
+| 2 | **Completeness is checked with a 95 % tolerance and rounding down** (`Floor(siteCount × in_MinCoverage)`) | it protects against large breaks, but does not guarantee a complete catalogue: for MOYO the threshold is 140 of 148, and a result of 144 rows would have passed | [5.3](#53-scenarios) |
+| 3 | **The configuration lives in the `Main.xaml` of process 1**: section URLs, file names and sheet names | one cannot claim that the shops are fully dynamic; adding a shop requires a new `Scrape_*.xaml` and a new call | [4.1](#41-the-mainxaml-orchestrator) |
+| 4 | **The comparison is built for exactly three Excel files**; the sheet names (`Comfy`, `Foxtrot`, `Moyo`) are written in process 2 | adding a shop requires changes in both processes; changing `in_SheetName` in process 1 breaks reading | [7.4](#74-reading-the-files) |
+| 5 | **The "one run" check relies on the write time of the files** (up to 30 minutes) | it is a heuristic: it rules out obviously old files but does not prove a common run | [7.3](#73-gate-1-the-files-exist-and-were-written-by-one-run) |
+| 6 | **`expected.py` recomputes the input data and prints a summary**, but does not compare the output Excel line by line | it cannot be called a full automatic check of the output files; it implements the same rules and catches implementation errors but not errors of understanding the task | [13.3](#133-expectedpy-the-independent-check) |
+| 7 | **The process has no e-mail sending**: the e-mail with the results was sent separately | item 2.6 of the assignment is done outside the solution | [1.2](#12-how-each-item-is-done-in-the-solution) |
+| 8 | **Selectors are tied to titles and page markup** (`<html title='...'>`, classes, `data-testid`) | if a site changes its title or layout, they must be updated in the Object Repository | [4.2](#42-what-each-scrape_-does) |
+| 9 | **A fixed pause** `Delay 00:00:05` in `Scrape_Comfy` | the pause does not depend on the page load speed | [4.2](#42-what-each-scrape_-does) |
+| 10 | **9 items without an `SM-…` code** (8 Refurbished on MOYO and 1 Foxtrot card) are not matched | they land in "Остальные записи" with the status "Нет кода модели"; fuzzy matching by title is deliberately not implemented | [8.4](#84-what-the-project-does-not-do) |
+| 11 | **In-stock prices of all common models are identical**, so the winner is defined by priority | this is a fact of the data; the assumption that these are manufacturer recommended prices is not proven | [11.2](#112-by-shop) |
+| 12 | **The branches "Дороже минимальной цены" and "Нет в наличии ни в одном магазине"** do not fire on real data; the fourth variant of "Основание" ("Минимальная цена в M из N магазинов") did not occur in either the data or test A–D | the first two are verified by test A–D; the fourth text variant remains unverified | [9.4](#94-pass-3-the-decision-for-each-row), [13.4](#134-test-ad-four-edits) |
+| 13 | **Performance**: passes 2 and 3 scan the whole table for each row (about 180 thousand comparisons per expression) | for 425 rows this is 6–7 seconds; on tens of thousands of rows grouping is needed | [9.7](#97-performance-and-limitations) |
+| 14 | **The `in_MinCoverage` check is duplicated** in every `Scrape_*` and in `Common_ValidateAndSave` | a small remaining duplication | [4.2](#42-what-each-scrape_-does) |
+| 15 | **Package versions differ in the two projects**: UIAutomation 26.10.9 and 26.10.10, WebAPI 2.5.2 and 2.6.0-preview | the projects build and work, but identical versions would be tidier | `project.json` of both projects |
+| 16 | **Runs were checked only in Studio on macOS** (Preview, Apple silicon) | not checked on Windows or under Orchestrator; UiPath does not recommend the Preview Studio for production | [13.6](#136-what-was-not-checked), [14.1](#141-requirements) |
 
-### 15.2. Возможные улучшения
+### 15.2. Possible improvements
 
-| Улучшение | Зачем |
+| Improvement | Why |
 | --- | --- |
-| URL разделов, пороги и порядок приоритета вынести в Orchestrator Assets или `Config.xlsx` | менять без правки сценария |
-| Названия листов Excel сделать параметрами | сейчас они зашиты в процессе 2 |
-| Читать наличие Foxtrot со страницы товара | убрать допущение «все позиции Foxtrot в наличии» и его влияние на 6 побед |
-| Добавить автоматическое построчное сравнение итоговых xlsx с расчётом на Python | сделать проверку выходных файлов полностью автоматической |
-| Заменить фиксированную паузу в `Scrape_Comfy` ожиданием элемента | убрать зависимость от скорости загрузки |
-| Dispatcher и Performer с очередью (если понадобится обрабатывать модели по одной) | устойчивость и повторы по каждому элементу |
-| Расписание (Trigger) и уведомления на email при сбое | работа без человека |
-| Тест-кейсы UiPath вместо ручного протокола | повторяемость проверок |
-| Группировка (`GroupBy`) вместо перебора всей таблицы в процессе 2 | производительность на больших объёмах |
-| Запасные селекторы и проверка структуры страницы до начала сбора | устойчивость к смене вёрстки |
-| Свести версии пакетов в двух проектах к одним | аккуратность |
-| Автоматизировать сборку пакета командой `uip solution pack` и вынести проверку Python в CI | повторяемая сборка и проверка |
+| Move section URLs, thresholds and the priority order to Orchestrator Assets or `Config.xlsx` | change them without editing the scenario |
+| Make the Excel sheet names parameters | now they are baked into process 2 |
+| Read Foxtrot availability from the product page | remove the assumption "all Foxtrot items are in stock" and its effect on the 6 wins |
+| Add an automatic line-by-line comparison of the output xlsx with a Python calculation | make verification of the output files fully automatic |
+| Replace the fixed pause in `Scrape_Comfy` with waiting for an element | remove the dependence on load speed |
+| A Dispatcher and a Performer with a queue (if items need to be processed one by one) | resilience and retries per item |
+| A schedule (Trigger) and e-mail notifications on failure | work without a person |
+| UiPath test cases instead of a manual protocol | repeatable checks |
+| Grouping (`GroupBy`) instead of scanning the whole table in process 2 | performance on large volumes |
+| Fallback selectors and a page-structure check before scraping starts | resilience to layout changes |
+| Bring the package versions of the two projects to the same ones | tidiness |
+| Automate package building with the command `uip solution pack` and move the Python check to CI | repeatable build and verification |
 
-## 16. Вопросы и ответы по проекту
+## 16. Questions and answers about the project
 
-Вопросы, которые естественно задать по проекту, и ответы на них: 81 вопросов, сгруппированных по темам. Ответы даны от первого лица. Нажмите на заголовок группы, чтобы раскрыть её.
+Questions that are natural to ask about the project, and the answers to them: 81 questions grouped by topic. The answers are in the first person. Click a group title to expand it.
 
 <details>
-<summary>Задание и решение (7 вопросов)</summary>
+<summary>Task and solution (7 questions)</summary>
 
-**В: Расскажите в двух-трёх предложениях о вашем решении: что делают два процесса и как они связаны.**
+**Q: Describe your solution in two or three sentences: what do the two processes do and how are they connected?**
 
-**О:** Я сделал два процесса в одном Solution. Первый собирает смартфоны Samsung с COMFY, Foxtrot и MOYO по всем страницам, сверяет число строк со счётчиком на сайте и пишет три xlsx. Второй читает эти файлы, находит одинаковые модели по коду SM-…, выбирает минимальную цену среди товаров в наличии и делит результат на «Минимальная стоимость» (104 модели) и «Остальные записи» (321 строка). Связь между процессами идёт через Excel-файлы, поэтому сравнение можно перезапускать без повторного сбора.
+**A:** I built two processes in one Solution. The first collects Samsung smartphones from COMFY, Foxtrot and MOYO across all pages, checks the number of rows against the counter on the site and writes three xlsx files. The second reads those files, finds the same models by the `SM-…` code, picks the lowest price among in-stock items and splits the result into "Минимальная стоимость" (104 models) and "Остальные записи" (321 rows). The processes are linked through Excel files, so the comparison can be re-run without scraping again.
 
-**В: Почему два проекта, а не один?**
+**Q: Why two projects and not one?**
 
-**О:** Сбор медленный (около 2–3 минут) и зависит от сайтов, сравнение быстрое (7 секунд) и зависит только от файлов. Два проекта позволяют перезапускать сравнение без повторного обхода сайтов и отлаживать процессы по отдельности.
+**A:** Scraping is slow (about 2–3 minutes) and depends on the sites; the comparison is fast (7 seconds) and depends only on files. Two projects let me re-run the comparison without crawling the sites again and debug the processes separately.
 
-**В: Зачем вынесен общий Common_ValidateAndSave?**
+**Q: Why was the shared Common_ValidateAndSave extracted?**
 
-**О:** Проверка полноты и запись Excel одинаковы для трёх магазинов. Один общий файл вместо трёх копий (принцип DRY) означает, что правило правится в одном месте и все магазины ведут себя одинаково.
+**A:** The completeness check and the Excel write are the same for the three shops. One shared file instead of three copies (the DRY principle) means a rule is fixed in one place and all shops behave the same.
 
-**В: Назовите итоговые числа.**
+**Q: State the final numbers.**
 
-**О:** COMFY 169, Foxtrot 109, MOYO 147, всего 425. «Минимальная стоимость» 104 строки (COMFY 98, Foxtrot 6), «Остальные записи» 321. Сумма 104 + 321 = 425.
+**A:** COMFY 169, Foxtrot 109, MOYO 147, 425 in total. "Минимальная стоимость" 104 rows (COMFY 98, Foxtrot 6), "Остальные записи" 321. The sum 104 + 321 = 425.
 
-**В: Что изменилось по сравнению с первой версией? Назовите три главных улучшения.**
+**Q: What changed compared with the first version? Name the three main improvements.**
 
-**О:** Первое: значения вынесены в аргументы вместо хардкода. Второе: появилась проверка полноты по счётчику сайта с Throw и без записи неполных данных, плюс Retry Scope и Try Catch. Третье: проверка результата (две самопроверки, независимый expected.py, тест A–D).
+**A:** First: values moved into arguments instead of hard-coding. Second: a completeness check against the site counter with Throw and no writing of incomplete data, plus Retry Scope and Try Catch. Third: result verification (two self-checks, the independent expected.py, test A–D).
 
-**В: Какие слабые места вы знаете у своего решения?**
+**Q: What weak points of your solution do you know?**
 
-**О:** Допущение по Foxtrot (нет признака наличия), названия листов зашиты в процессе 2, Delay 5 с у COMFY, селекторы привязаны к текущей вёрстке, не проверено на Windows и Orchestrator, перебор всей таблицы в процессе 2 на больших объёмах будет медленным.
+**A:** The Foxtrot assumption (no availability marker), the sheet names are baked into process 2, the 5 s Delay at COMFY, selectors are tied to the current layout, not checked on Windows and Orchestrator, scanning the whole table in process 2 will be slow on large volumes.
 
-**В: Почему при равных ценах побеждает COMFY?**
+**Q: Why does COMFY win at equal prices?**
 
-**О:** Нужен однозначный победитель, поэтому задан порядок приоритета comfy.ua > foxtrot.com.ua > moyo.ua. Все магазины с такой же минимальной ценой при этом перечислены в колонке «Магазины с мин. ценой».
+**A:** A single winner is needed, so a priority order is set: comfy.ua > foxtrot.com.ua > moyo.ua. All shops with the same minimum price are still listed in the column "Магазины с мин. ценой".
 
 </details>
 
 <details>
-<summary>Основы Studio (7 вопросов)</summary>
+<summary>Studio basics (7 questions)</summary>
 
-**В: Чем аргумент отличается от переменной? Какие направления бывают?**
+**Q: How does an argument differ from a variable? What directions are there?**
 
-**О:** Переменная живёт внутри одного файла, аргумент передаёт данные между файлами. Направления: In (внутрь), Out (наружу), InOut (в обе стороны). Пример: in_SectionUrl передаётся в Scrape_*, а таблица ExtractedData идёт в Common_ValidateAndSave как InOut.
+**A:** A variable lives inside one file, an argument passes data between files. Directions: In (inward), Out (outward), InOut (both ways). Example: in_SectionUrl is passed to Scrape_*, and the table ExtractedData goes to Common_ValidateAndSave as InOut.
 
-**В: Что такое DataTable? Как получить число строк и значение ячейки?**
+**Q: What is a DataTable? How do you get the row count and a cell value?**
 
-**О:** Таблица с именованными колонками и строками в памяти робота, как лист Excel. Число строк: dt.Rows.Count; значение ячейки в цикле: CurrentRow("Цена"), затем .ToString().
+**A:** A table with named columns and rows in the robot's memory, like an Excel sheet. Row count: dt.Rows.Count; a cell value in a loop: CurrentRow("Цена"), then .ToString().
 
-**В: Для чего AndAlso и OrElse, а не And и Or?**
+**Q: Why AndAlso and OrElse instead of And and Or?**
 
-**О:** Это «ленивые» операторы: правая часть вычисляется, только если нужна. Например, a IsNot Nothing AndAlso a.Rows.Count > 0 не упадёт, если a пусто.
+**A:** They are "lazy" operators: the right part is evaluated only if needed. For example, a IsNot Nothing AndAlso a.Rows.Count > 0 will not fail if a is empty.
 
-**В: Разберите выражение Rows.Count >= CInt(Math.Floor(siteCount * in_MinCoverage)).**
+**Q: Break down the expression Rows.Count >= CInt(Math.Floor(siteCount * in_MinCoverage)).**
 
-**О:** Берётся заявленное сайтом число, умножается на порог (0,95), округляется вниз. Собранных строк должно быть не меньше. Пример: COMFY 169 × 0,95 = 160,55, округление вниз 160; собрано 169, проверка пройдена.
+**A:** The number declared by the site is multiplied by the threshold (0.95) and rounded down. The collected rows must be at least that many. Example: COMFY 169 × 0.95 = 160.55, rounded down 160; collected 169, the check passes.
 
-**В: Для чего папки .objects, .local и .screenshots? Что класть в архив?**
+**Q: What are the folders .objects, .local and .screenshots for? What goes into the archive?**
 
-**О:** .objects это Object Repository с селекторами, его нужно сохранить. .local и .screenshots генерирует Studio, они восстанавливаются сами и в архив не нужны.
+**A:** .objects is the Object Repository with selectors, it must be kept. .local and .screenshots are generated by Studio, they are restored automatically and are not needed in the archive.
 
-**В: Почему проект кросс-платформенный? Какие ограничения?**
+**Q: Why is the project cross-platform? What are the limitations?**
 
-**О:** Я работал в Studio на macOS (Preview), где можно создавать только кросс-платформенные проекты. Ограничения: только Chrome, современные UI-активности, Workbook-активности Excel без установленного Excel.
+**A:** I worked in Studio on macOS (Preview), where only cross-platform projects can be created. Limitations: Chrome only, modern UI activities, Excel Workbook activities without an installed Excel.
 
-**В: Почему использованы Workbook-активности Excel, а не классические?**
+**Q: Why were the Excel Workbook activities used and not the classic ones?**
 
-**О:** Они работают с файлом напрямую без установленного Excel, подходят для кросс-платформы и серверов. Классические через Excel Process Scope требуют Excel и Windows.
-
-</details>
-
-<details>
-<summary>Процесс 1: оркестратор Main.xaml (7 вопросов)</summary>
-
-**В: Что делает Main процесса 1?**
-
-**О:** Он не собирает данные сам, а управляет: готовит параметры, создаёт папку и по очереди запускает три сборщика, каждый внутри Retry Scope; весь процесс обёрнут в Try Catch.
-
-**В: Как формируется папка вывода?**
-
-**О:** Если in_OutputFolder пуст, берётся Документы/UiPath/output через Environment.GetFolderPath и Path.Combine, иначе переданный путь. Так нет жёстко зашитого пути, и на любом компьютере всё работает. Create Folder создаёт папку, если её нет.
-
-**В: Что делает Retry Scope и на что он реагирует?**
-
-**О:** Повторяет вложенное действие при ошибке (2 повтора, пауза 5 секунд). Реагирует только на исключение. Поэтому проверка полноты бросает Throw, а не пишет предупреждение.
-
-**В: Что происходит при окончательной ошибке сбора?**
-
-**О:** Исключение доходит до Try Catch в Main, в журнал пишется «Критическая ошибка процесса: …», затем Throw New Exception("Ошибка сбора данных: …") пробрасывает ошибку дальше, чтобы запуск считался неуспешным.
-
-**В: Если COMFY упал, запустится ли Foxtrot?**
-
-**О:** Нет, Main работает по принципу fail-fast. Это сознательно: процесс 2 требует три файла из одного запуска. Уже записанные файлы остаются целыми, потому что неполные данные не записываются, а проблемный сайт можно запустить отдельно.
-
-**В: Зачем в Catch и записывать в журнал, и бросать ошибку заново?**
-
-**О:** Журнал нужен для диагностики, а Throw для того, чтобы ошибку увидел вызывающий (запуск помечается неуспешным), а не «тихо завершился».
-
-**В: Что такое хардкод и как вы его избежали?**
-
-**О:** Хардкод это значение, зашитое в код (путь, URL, имя файла). Я вынес их в аргументы: in_SectionUrl, in_FileName, in_OutputFolder, in_MinCoverage.
+**A:** They work with the file directly without an installed Excel, and suit cross-platform and servers. The classic ones via Excel Process Scope need Excel and Windows.
 
 </details>
 
 <details>
-<summary>Процесс 1: сбор данных (8 вопросов)</summary>
+<summary>Process 1: the Main.xaml orchestrator (7 questions)</summary>
 
-**В: Зачем в Use Browser стоит «Открыть = If not open, Закрыть = Always»?**
+**Q: What does the Main of process 1 do?**
 
-**О:** Каждый сайт стартует с чистой вкладки, а после работы вкладка закрывается. Это же важно для Retry Scope: повтор начинается с чистого состояния. Без этого возникали сбои при переходе между сайтами.
+**A:** It does not collect data itself but drives: prepares parameters, creates the folder and runs the three scrapers in turn, each inside a Retry Scope; the whole process is wrapped in a Try Catch.
 
-**В: Как робот узнаёт, сколько товаров должно быть?**
+**Q: How is the output folder formed?**
 
-**О:** Get Text читает с самой страницы счётчик («169 товаров»), регулярка \d+ вытаскивает число в siteCount. Если число не найдено, получается 0, и процесс остановится.
+**A:** If in_OutputFolder is empty, Documents/UiPath/output is taken through Environment.GetFolderPath and Path.Combine, otherwise the passed path. So there is no hard-coded path, and everything works on any computer. Create Folder creates the folder if it does not exist.
 
-**В: Как работает Extract Table Data и пагинация?**
+**Q: What does Retry Scope do and what does it react to?**
 
-**О:** Ты показываешь пример строки, активность находит остальные похожие и повторяет это на каждой странице. Next link указывает кнопку, на которую нужно нажимать. Результат это DataTable.
+**A:** It repeats the nested action on error (2 retries, 5 seconds pause). It reacts only to an exception. That is why the completeness check throws with Throw and does not just write a warning.
 
-**В: Расскажите про 144 строки вместо 148 на MOYO.**
+**Q: What happens on a final scraping error?**
 
-**О:** В селекторе кнопки был зашит текст «Показати ще 24», который меняется по ходу подгрузки. Робот переставал находить кнопку и останавливался. Я сверил результат со счётчиком, заменил селектор на стабильные признаки (тег, класс, data-testid), и данные стали полными.
+**A:** The exception reaches the Try Catch in Main, "Критическая ошибка процесса: …" is written to the log, then Throw New Exception("Ошибка сбора данных: …") throws the error further so that the run counts as failed.
 
-**В: Почему на MOYO «сырых» строк 258, а в файле 147?**
+**Q: If COMFY failed, will Foxtrot start?**
 
-**О:** Мастер принимает цветные кружки на карточках за строки. У 111 из них нет цены. Я фильтрую строки по непустой цене (Warn-лог пишет сколько отброшено) и получаю 147.
+**A:** No, Main follows the fail-fast principle. This is deliberate: process 2 requires three files from one run. Files already written stay intact, because incomplete data is not written, and the problematic site can be run separately.
 
-**В: Почему у Foxtrot колонка «Наличие» пустая?**
+**Q: Why does Catch both write to the log and throw the error again?**
 
-**О:** На листинге нет признака наличия. Колонка создаётся пустой, чтобы формат совпадал с остальными, и все позиции считаются в наличии. Это допущение названо в README.
+**A:** The log is for diagnostics, and Throw is so that the caller sees the error (the run is marked failed) rather than "quietly finished".
 
-**В: В мастере 42 строки при 112 на сайте. Что не так?**
+**Q: What is hard-coding and how did you avoid it?**
 
-**О:** Не настроена кнопка «Далее». Нужно указать Next link в мастере.
-
-**В: Как строился селектор кнопки на MOYO и что такое привязка?**
-
-**О:** Кнопка ищется по тегу BUTTON, классу и data-testid. Привязка (anchor) в итоге осталась, но описывает структуру (SPAN с классом btn_text) без текста, поэтому не ломается при смене числа.
+**A:** Hard-coding is a value baked into the code (a path, URL, file name). I moved them into arguments: in_SectionUrl, in_FileName, in_OutputFolder, in_MinCoverage. The scrapers and the shared workflow contain no baked-in values; the values themselves are set centrally in Main.xaml. External configuration (Assets, Config.xlsx) does not exist yet.
 
 </details>
 
 <details>
-<summary>Процесс 1: проверка и запись (7 вопросов)</summary>
+<summary>Process 1: data collection (8 questions)</summary>
 
-**В: Что делает Common_ValidateAndSave по шагам?**
+**Q: Why does Use Browser have "Open = If not open, Close = Always"?**
 
-**О:** Проверяет параметр порога, пишет в журнал «заявлено / собрано», добавляет колонку «Ссылка на сайт», останавливается, если счётчик сайта равен 0, проверяет четыре условия полноты и либо записывает xlsx, либо бросает ошибку без записи.
+**A:** Each site starts with a clean tab, and after the work the tab is closed. This is also important for Retry Scope: a retry starts from a clean state. Without it there were failures when moving between sites.
 
-**В: Какие четыре условия полноты?**
+**Q: How does the robot know how many items there should be?**
 
-**О:** Таблица существует, в ней есть строки, ссылки уникальны (нет дублей), и строк не меньше Floor(siteCount × in_MinCoverage).
+**A:** Get Text reads the counter from the page itself ("169 товаров"), the regex \d+ pulls the number into siteCount. If no number is found the result is 0, and the process will stop.
 
-**В: Почему здесь Throw, а не предупреждение в журнале?**
+**Q: How do Extract Table Data and pagination work?**
 
-**О:** Retry Scope реагирует только на исключение, и ошибка не должна приводить к записи неполного файла. Раньше проверка лишь писала Warn, и остался пустой файл с одним заголовком.
+**A:** You show a sample row, the activity finds the other similar ones and repeats this on every page. The Next link points to the button to press. The result is a DataTable.
 
-**В: Посчитайте порог для MOYO.**
+**Q: Tell about 144 rows instead of 148 on MOYO.**
 
-**О:** Заявлено 148, порог 148 × 0,95 = 140,6, округление вниз 140. Собрано 147 ≥ 140, проверка пройдена. Старый результат 144 тоже проходил бы, поэтому допуск не заменяет сравнения с заявленным числом.
+**A:** The button selector had the text "Показати ще 24" baked in, which changes during loading. The robot stopped finding the button and stopped. I compared the result with the counter, replaced the selector with stable attributes (tag, class, data-testid), and the data became complete.
 
-**В: Почему порог 95%, а не 100%?**
+**Q: Why are there 258 "raw" rows on MOYO and 147 in the file?**
 
-**О:** 100% нельзя: на MOYO одна позиция без цены законно не попадает в файл. Порог это параметр in_MinCoverage, его можно ужесточить в одном месте.
+**A:** The wizard takes the colour circles on the cards for rows. 111 of them have no price. I filter rows by a non-empty price (a Warn log says how many were dropped) and get 147.
 
-**В: Как создаётся Excel-файл и что не сработало?**
+**Q: Why is Foxtrot's "Наличие" column empty?**
 
-**О:** Create New Workbook (режим Replace) и затем Write Range Workbook. Не сработали: запись в несуществующий файл (FileNotFound), Create File (пустой файл 0 байт, а xlsx это ZIP), Copy File (лишний лист).
+**A:** The listing has no availability marker. The column is created empty so that the format matches the others, and all items are treated as in stock. This assumption is named in the README.
 
-**В: Откуда берётся «Ссылка на сайт»?**
+**Q: The wizard shows 42 rows with 112 on the site. What is wrong?**
 
-**О:** Из аргумента in_SectionUrl: New Uri(in_SectionUrl).GetLeftPart(UriPartial.Authority) даёт главную страницу, например https://comfy.ua.
+**A:** The "Next" button is not configured. The Next link must be specified in the wizard.
 
-</details>
+**Q: How was the MOYO button selector built and what is an anchor?**
 
-<details>
-<summary>Процесс 2: вход и слияние (8 вопросов)</summary>
-
-**В: Какие проверки выполняются на входе процесса 2?**
-
-**О:** Ворота 1: все три файла существуют и записаны одним запуском (разброс времени записи не больше 30 минут). Ворота 2: во всех файлах есть пять нужных колонок и хотя бы одна строка. При провале выбрасывается понятная ошибка.
-
-**В: Как проверяется «один запуск»?**
-
-**О:** Через File.GetLastWriteTime берётся самое раннее и самое позднее время записи трёх файлов, разница в минутах не должна превышать in_MaxSpreadMinutes. Так проверяется требование задания «файлы из одного процесса». Это эвристика: она отсекает заведомо старые файлы, но общий запуск не доказывает.
-
-**В: Зачем dtComfy.Copy() при создании dtAll?**
-
-**О:** Копия не меняет исходную таблицу dtComfy. Затем к ней через Merge добавляются строки Foxtrot и MOYO.
-
-**В: Что делает Merge Data Table и зачем MissingSchemaAction = Add?**
-
-**О:** Дописывает строки источника в конец приёмника. Add добавляет колонки, которых нет у приёмника; здесь колонки одинаковы, это защитная настройка.
-
-**В: Зачем in_PriorityList и storeCount?**
-
-**О:** Список задаёт порядок приоритета магазинов и их число (Split(","c).Length), поэтому в коде нет зашитой тройки. «Модель есть во всех магазинах» всегда сравнивается с storeCount.
-
-**В: Что будет, если у магазина изменится домен?**
-
-**О:** Приоритет получится -1, и процесс остановится с сообщением «Обнаружен магазин, не указанный в in_PriorityList». Это сознательно, чтобы не принимать неизвестный магазин молча.
-
-**В: Зачем нужен totalIn?**
-
-**О:** Это число входных строк (425). В конце сумма строк двух итоговых файлов должна ему равняться: так процесс проверяет, что ничего не потеряно.
-
-**В: Что ещё зашито в код процесса 2?**
-
-**О:** Названия листов Comfy, Foxtrot, Moyo при чтении. Это известное ограничение.
+**A:** The button is found by tag BUTTON, class and data-testid. The anchor stayed in the end, but it describes the structure (a SPAN with the class btn_text) without text, so it does not break when the number changes.
 
 </details>
 
 <details>
-<summary>Процесс 2: три прохода (8 вопросов)</summary>
+<summary>Process 1: check and write (7 questions)</summary>
 
-**В: Как вы определяете, что модель из COMFY и та же модель из MOYO это один товар? Что делаете, если у названия два кода (как у Foxtrot)?**
+**Q: What does Common_ValidateAndSave do step by step?**
 
-**О:** Сопоставляю по заводскому коду SM-…, а не по названию, потому что названия у магазинов разные. Код берётся регуляркой SM-[A-Z0-9]{5,}, последнее вхождение: у 24 названий Foxtrot код встречается дважды (короткий SM-S942B, затем полный SM-S942BZKGEUC), и нужен полный, который включает цвет и регион.
+**A:** It checks the threshold parameter, writes "declared / collected" to the log, adds the column "Ссылка на сайт", stops if the site counter equals 0, checks four completeness conditions and either writes the xlsx or throws an error without writing.
 
-**В: Как цена из текста «57 199 ₴» превращается в число?**
+**Q: What are the four completeness conditions?**
 
-**О:** Регулярка [^0-9] удаляет все не-цифры (пробелы, знак ₴ и неразрывный пробел MOYO), получается 57199. Если цифр нет, результат 0, а не ошибка CInt("").
+**A:** The table exists, it has rows, the links are unique (no duplicates), and the rows are at least Floor(siteCount × in_MinCoverage).
 
-**В: Как определяется «в наличии»?**
+**Q: Why Throw here and not a warning in the log?**
 
-**О:** «Наличие» пусто и цена больше нуля. В процессе 1 текст «Товар закончился / закінчився» оставлен только как признак недоступности, а пусто означает «есть».
+**A:** Retry Scope reacts only to an exception, and an error must not lead to writing an incomplete file. Earlier the check only wrote Warn, and an empty file with one header row remained.
 
-**В: Как работают приоритет и ничья?**
+**Q: Compute the threshold for MOYO.**
 
-**О:** Приоритет это индекс магазина в in_PriorityList (0, 1, 2). Победитель это строка в наличии, с минимальной ценой, у которой нет другого магазина с той же ценой и меньшим номером. Поэтому победитель ровно один.
+**A:** Declared 148, threshold 148 × 0.95 = 140.6, rounded down 140. Collected 147 ≥ 140, the check passes. The old result of 144 would have passed too, so the tolerance does not replace comparison with the declared number.
 
-**В: Зачем DefaultIfEmpty(0) в выражении минимальной цены?**
+**Q: Why a 95 % threshold and not 100 %?**
 
-**О:** Min() для пустой последовательности выбрасывает исключение. Если модель нигде не в наличии, DefaultIfEmpty(0) даёт 0, и дальше срабатывает статус «Нет в наличии ни в одном магазине».
+**A:** 100 % is impossible: on MOYO one item without a price legitimately does not get into the file. The threshold is the parameter in_MinCoverage, it can be tightened in one place.
 
-**В: Почему три прохода по таблице?**
+**Q: How is the Excel file created and what did not work?**
 
-**О:** Минимум по модели нельзя найти, пока не подготовлены цена и наличие всех её строк (проход 1), победителя нельзя назначить без минимума (проход 2 даёт агрегаты, проход 3 решение).
+**A:** Create New Workbook (mode Replace) and then Write Range Workbook. What did not work: writing to a non-existent file (FileNotFound), Create File (an empty 0-byte file, and xlsx is a ZIP), Copy File (an extra sheet).
 
-**В: Что означает «Основание» и какие бывают варианты?**
+**Q: Where does "Ссылка на сайт" come from?**
 
-**О:** Текстовое объяснение выбора. Варианты: «В наличии только в одном магазине», «Самая низкая цена среди магазинов в наличии», «Цена одинакова во всех магазинах…; выбран по порядку приоритета», «Минимальная цена в M из N магазинов…». На реальных данных встретились 91 раз «одинакова во всех (3)», 11 раз «одинакова … (2)», 2 раза «только в одном»; последний вариант («Минимальная цена в M из N магазинов») не встретился ни в данных, ни в тесте A–D.
-
-**В: Что с производительностью?**
-
-**О:** Каждое выражение просматривает всю таблицу: для 425 строк 7 секунд. На десятках тысяч строк нужны GroupBy или словарь по коду.
+**A:** From the argument in_SectionUrl: New Uri(in_SectionUrl).GetLeftPart(UriPartial.Authority) gives the home page, for example https://comfy.ua.
 
 </details>
 
 <details>
-<summary>Процесс 2: статусы и запись (7 вопросов)</summary>
+<summary>Process 2: input and merge (8 questions)</summary>
 
-**В: Как определяется статус строки и почему порядок проверок важен?**
+**Q: What checks run at the input of process 2?**
 
-**О:** Вложенными If по порядку: нет кода, модель не во всех магазинах, нигде нет в наличии, эта строка не в наличии, цена выше минимальной, лидер или нет. Первое сработавшее условие решает. Например, строка без кода получает свой статус и не проходит проверку цены.
+**A:** Gate 1: all three files exist and were written by one run (a write-time spread of at most 30 minutes). Gate 2: all files have the five needed columns and at least one row. On failure a clear error is thrown.
 
-**В: Как делятся итоговые таблицы и почему именно Keep и Remove?**
+**Q: How is "one run" checked?**
 
-**О:** Два Filter Data Table по одному условию Статус = МИНИМУМ: один оставляет, другой убирает. Они дополняют друг друга без пересечений и пропусков.
+**A:** Through File.GetLastWriteTime the earliest and the latest write times of the three files are taken, and the difference in minutes must not exceed in_MaxSpreadMinutes. This is how the assignment requirement "files from one process" is checked. It is a heuristic: it rules out obviously old files but does not prove a common run.
 
-**В: Какие самопроверки есть перед записью?**
+**Q: Why dtComfy.Copy() when creating dtAll?**
 
-**О:** Первая: в минимуме не должно быть товара с непустым «Наличие». Вторая: сумма строк двух таблиц должна равняться числу входных (425). Обе бросают исключение до создания файлов.
+**A:** The copy does not change the source table dtComfy. Then the Foxtrot and MOYO rows are added to it through Merge.
 
-**В: Какие колонки в итоговых файлах и что такое «Цена, грн»?**
+**Q: What does Merge Data Table do and why MissingSchemaAction = Add?**
 
-**О:** «Минимальная стоимость»: Код, Название, Цена, Цена грн, Магазин, Магазины с мин. ценой, Основание, Ссылка Url, Ссылка на сайт. «Остальные записи»: Статус, Магазин, Код, Название, Цена, Цена грн, Наличие, Ссылка Url, Ссылка на сайт. «Цена, грн» это число (57199) для проверки и сортировки, «Цена» это исходный текст.
+**A:** It appends the source rows to the end of the destination. Add adds columns the destination lacks; here the columns are the same, it is a protective setting.
 
-**В: Какие допущения вы сделали?**
+**Q: Why in_PriorityList and storeCount?**
 
-**О:** Все позиции Foxtrot считаются в наличии; товар без цены считается недоступным; модель определяется по коду SM-…; при равной цене побеждает магазин выше в приоритете; наличие определено по листингу, а не по карточке.
+**A:** The list sets the shop priority order and their number (Split(","c).Length), so there is no baked-in three in the code. "The model exists in all shops" is always compared with storeCount.
 
-**В: Почему Foxtrot победил у 6 моделей?**
+**Q: What happens if a shop's domain changes?**
 
-**О:** У двух он единственный в наличии, у четырёх цена совпала с MOYO и у Foxtrot выше приоритет (COMFY не в наличии). Это зависит от допущения «все позиции Foxtrot в наличии».
+**A:** The priority comes out as −1 and the process stops with the message "Обнаружен магазин, не указанный в in_PriorityList". This is deliberate, so that an unknown shop is not accepted silently.
 
-**В: Что означает статус «Нет кода модели SM-…»?**
+**Q: Why is totalIn needed?**
 
-**О:** Строку нельзя сопоставить по коду (9 строк: 8 Refurbished на MOYO и 1 карточка Foxtrot). Такие строки не теряются, а попадают в «Остальные» со своим статусом.
+**A:** It is the number of input rows (425). At the end the sum of rows of the two result files must equal it: this is how the process checks that nothing is lost.
 
-</details>
+**Q: What else is baked into the code of process 2?**
 
-<details>
-<summary>Тестирование (7 вопросов)</summary>
-
-**В: Зачем нужен тест A–D, если процесс работает на реальных данных?**
-
-**О:** На реальных данных цены у всех магазинов совпали, поэтому ветки «Дороже минимальной цены» и «Нет в наличии ни в одном магазине» ни разу не выполнились. Невыполненная ветка ничем не подтверждена, поэтому я создал ситуации специально.
-
-**В: Что проверяют правки A, B, C и D?**
-
-**О:** A: цена MOYO ниже (другой победитель, «Дороже минимальной»). B: товар Foxtrot недоступен (исключение из минимума). C: у COMFY удалён код (статус «Нет кода»). D: модель недоступна везде (статус «Нет в наличии ни в одном магазине»).
-
-**В: Каков ожидаемый и фактический результат теста?**
-
-**О:** Минимум 102, остальные 323, сумма 425; совпало с expected.py по всем статусам. Минимум уменьшился на 2, потому что модели C и D перестали побеждать.
-
-**В: Что делает expected.py и в чём его ограничение?**
-
-**О:** Независимо на Python повторяет правила и сравнивает результат с UiPath. Ограничения: правила те же, поэтому он ловит ошибки реализации, но не ошибки понимания задачи; к тому же он печатает сводку и не сравнивает построчно выходные Excel.
-
-**В: Какие три слоя проверок у решения?**
-
-**О:** Самопроверки внутри процесса, независимый пересчёт expected.py, контрольный тест A–D на копиях файлов.
-
-**В: Что вы не проверяли?**
-
-**О:** Запуск на Windows и в других версиях Studio, работу на Orchestrator, тест-кейсы UiPath, устойчивость к смене вёрстки, наличие внутри карточки.
-
-**В: Как доказать, что 104 верно?**
-
-**О:** Совпали журнал процесса, expected.py и независимый пересчёт по xlsx (425 / 104 / 321, COMFY 98 и Foxtrot 6). Кроме того, все 104 кода из 179 уникальных есть во всех трёх магазинах.
+**A:** The sheet names Comfy, Foxtrot, Moyo when reading. This is a known limitation.
 
 </details>
 
 <details>
-<summary>RPA и UiPath шире проекта (8 вопросов)</summary>
+<summary>Process 2: three passes (8 questions)</summary>
 
-**В: Из чего состоит платформа UiPath?**
+**Q: How do you determine that a model from COMFY and the same model from MOYO are one product? What do you do if a title has two codes (as at Foxtrot)?**
 
-**О:** Studio (разработка), Robot (выполнение), Orchestrator (запуск, очереди, ассеты, журналы), Assistant (запуск у пользователя).
+**A:** I match by the factory code SM-…, not by title, because shop titles differ. The code is taken with the regex SM-[A-Z0-9]{5,}, the last occurrence: in 24 Foxtrot titles the code appears twice (the short SM-S942B, then the full SM-S942BZKGEUC), and the full one is needed, since it includes colour and region.
 
-**В: Чем отличаются attended и unattended роботы?**
+**Q: How does the price from the text "57 199 ₴" become a number?**
 
-**О:** Attended запускается человеком в его сеансе, unattended работает на сервере по расписанию или событию без человека.
+**A:** The regex [^0-9] removes all non-digits (spaces, the ₴ sign and MOYO's non-breaking space), and 57199 remains. If there are no digits the result is 0, not a CInt("") error.
 
-**В: Назовите состояния REFramework.**
+**Q: How is "in stock" determined?**
 
-**О:** Init, Get Transaction Data, Process Transaction, End Process. Настройки читаются из Config.xlsx, элементы берутся из очереди.
+**A:** "Наличие" is empty and the price is above zero. In process 1 the text "Товар закончился / закінчився" is kept only as the unavailability marker, and empty means "available".
 
-**В: Business Exception и System Exception: разница?**
+**Q: How do priority and a tie work?**
 
-**О:** Business: данные нарушают правило, повтор не поможет, транзакция Failed. System: технический сбой, транзакцию повторяют с перезапуском приложения.
+**A:** Priority is the shop's index in in_PriorityList (0, 1, 2). The winner is a row that is in stock, with the minimum price, and with no other shop with the same price and a smaller number. So there is exactly one winner.
 
-**В: Для чего очереди, ассеты и триггеры?**
+**Q: Why DefaultIfEmpty(0) in the minimum price expression?**
 
-**О:** Очередь хранит элементы с состояниями для параллельной обработки и повторов; ассеты хранят настройки и учётные данные; триггеры запускают процесс по расписанию или событию.
+**A:** Min() on an empty sequence throws an exception. If the model is not in stock anywhere, DefaultIfEmpty(0) gives 0, and then the status "Нет в наличии ни в одном магазине" fires.
 
-**В: Где хранить пароли?**
+**Q: Why three passes over the table?**
 
-**О:** В Orchestrator как Credential asset или в защищённом хранилище, никогда в коде, Excel или журнале.
+**A:** The minimum per model cannot be found until the price and availability of all its rows are prepared (pass 1), and the winner cannot be assigned without the minimum (pass 2 gives aggregates, pass 3 the decision).
 
-**В: Как сделать селектор надёжным?**
+**Q: What does "Основание" mean and what variants are there?**
 
-**О:** Опираться на стабильные атрибуты (id, data-testid, класс), не использовать динамические значения и тексты с числами, при необходимости привязка (anchor) или нечёткий режим.
+**A:** A text explanation of the choice. Variants: "В наличии только в одном магазине", "Самая низкая цена среди магазинов в наличии", "Цена одинакова во всех магазинах…; выбран по порядку приоритета", "Минимальная цена в M из N магазинов…". On real data "the same in all (3)" occurred 91 times, "the same … (2)" 11 times, "in one shop only" 2 times; the last variant ("Минимальная цена в M из N магазинов") did not occur in either the data or test A–D.
 
-**В: Что вы улучшили бы в решении?**
+**Q: What about performance?**
 
-**О:** Вынести URL и пороги в Config.xlsx или Assets, сделать листы параметрами, проверять наличие внутри карточки Foxtrot, добавить расписание и уведомления, тест-кейсы UiPath, группировку вместо перебора.
-
-</details>
-
-<details>
-<summary>Справочник ошибок (7 вопросов)</summary>
-
-**В: Как вы диагностируете ошибку?**
-
-**О:** Читаю сообщение полностью, смотрю Call Stack (какая активность и файл), значения в Locals, воспроизвожу на минимальном куске и исправляю причину, а не симптом.
-
-**В: Что делать при TimeoutException в Extract Table Data?**
-
-**О:** Проверить, что страница загрузилась и вкладка нужная. В проекте у каждого сайта свой блок с «открыть, если не открыта / закрыть всегда»; при необходимости добавить Delay.
-
-**В: Почему мог появиться пустой xlsx с одним заголовком?**
-
-**О:** Раньше проверка полноты только писала предупреждение и не останавливала запись. Теперь Throw стоит до записи.
-
-**В: Что означает ошибка «ILocalResource к Workbook» и как исправить?**
-
-**О:** Ресурс-путь подставлен в поле «Книга» (Workbook). Путь вписывают в поле File, «Книга» оставляют пустой.
-
-**В: Расскажите про ошибку с наличием на MOYO.**
-
-**О:** Регулярка по словам «закончил/закінчил» не поймала «закінчився», и 41 недоступный товар считался доступным. Вернулся к простому правилу: «Наличие» пусто и цена больше нуля.
-
-**В: Что было не так с Extract as Workflow?**
-
-**О:** В общий файл Common_ValidateAndSave попали лишние активности (чтение счётчика COMFY), и при сборе Foxtrot процесс падал на Get Text «169 товаров». Общий файл должен содержать только проверку и запись.
-
-**В: Какая была самая сложная проблема и чему она научила?**
-
-**О:** 144 вместо 148 на MOYO: текст с числом в селекторе кнопки. Вывод: искать кнопки по стабильным признакам и сверять результат с эталоном на сайте.
-
-</details>
-
-## 17. Скриншоты
-
-Девять иллюстраций: дизайнер и журналы запусков в UiPath Studio, проверка на Python, окно передачи аргументов. Каждая лежит в [`docs/img`](docs/img) и раскрывается по нажатию на заголовок.
-
-<details>
-<summary>1. Дизайнер процесса 1: <code>SamsungScraping/Main.xaml</code></summary>
-
-![SamsungScraping: Main.xaml в дизайнере UiPath Studio](docs/img/01_designer_scraping.png)
-
-Видна структура, описанная в [разделе 4.1](#41-оркестратор-mainxaml): Try Catch и Process Tracking Scope, два присваивания (`minCoverage`, `outputFolder`), Create Folder и первый Retry Scope с вызовом `Scrape_Comfy.xaml`. Внизу окна аргументы проекта; в строке состояния написано «VB, Кроссплатформенная версия».
+**A:** Each expression scans the whole table: for 425 rows it is 7 seconds. On tens of thousands of rows GroupBy or a dictionary by code is needed.
 
 </details>
 
 <details>
-<summary>2. Запуск процесса 1: счётчики сайтов</summary>
+<summary>Process 2: statuses and writing (7 questions)</summary>
 
-![Запуск SamsungScraping: заявлено на сайте и собрано](docs/img/02_output_scraping.png)
+**Q: How is a row's status determined and why does the order of checks matter?**
 
-Панель «Вывод» во время сбора. Для COMFY и Foxtrot строки `заявлено на сайте: 169 | собрано: 169` и `109 | 109`. Оранжевое предупреждение MOYO: `сырых строк 258, без цены: 111` и список отброшенных названий (цветные кружки на карточках) со ссылками. Слева в Explorer видны проект, зависимости и шесть файлов процесса.
+**A:** By nested Ifs in order: no code, the model is not in all shops, not in stock anywhere, this row is not in stock, the price is above the minimum, leader or not. The first condition that fires decides. For example, a row without a code gets its own status and does not go through the price check.
 
-</details>
+**Q: How are the result tables split and why exactly Keep and Remove?**
 
-<details>
-<summary>3. Конец журнала сбора</summary>
+**A:** Two Filter Data Table activities by one condition Статус = МИНИМУМ: one keeps, the other removes. They complement each other without overlaps or gaps.
 
-![Конец журнала сбора: MOYO заявлено 148, собрано 147](docs/img/03_output_scraping.png)
+**Q: What self-checks are there before writing?**
 
-Хвост того же журнала: продолжение списка строк MOYO без цены, итоговая строка `moyo.xlsx | заявлено на сайте: 148 | собрано: 147` и время работы процесса `00:02:21`. Строка Catch с «Критическая ошибка процесса» на холсте — часть обработки ошибок ([раздел 4.1](#41-оркестратор-mainxaml)).
+**A:** First: the minimum must not contain an item with a non-empty "Наличие". Second: the sum of rows of the two tables must equal the number of input rows (425). Both throw an exception before the files are created.
 
-</details>
+**Q: What columns are in the result files and what is "Цена, грн"?**
 
-<details>
-<summary>4. Дизайнер процесса 2: <code>SamsungComparison/Main.xaml</code></summary>
+**A:** "Минимальная стоимость": Код, Название, Цена, Цена грн, Магазин, Магазины с мин. ценой, Основание, Ссылка Url, Ссылка на сайт. "Остальные записи": Статус, Магазин, Код, Название, Цена, Цена грн, Наличие, Ссылка Url, Ссылка на сайт. "Цена, грн" is a number (57199) for checking and sorting, "Цена" is the original text.
 
-![SamsungComparison: Main.xaml в дизайнере UiPath Studio](docs/img/04_designer_comparison.png)
+**Q: What assumptions did you make?**
 
-Нижняя часть процесса 2: ветка Else с `Throw` («файлы не найдены…»), блок Catch с записью «Ошибка сравнения: …» и повторным Throw, пустой Finally. Внизу панель переменных (`outputFolder`, `dtComfy`, `dtFoxtrot` и другие; [раздел 6.4](#64-переменные-процесса-2)).
+**A:** All Foxtrot items are considered in stock; an item without a price is considered unavailable; a model is defined by the SM-… code; at an equal price the shop higher in priority wins; availability is determined from the listing, not from the card.
 
-</details>
+**Q: Why did Foxtrot win for 6 models?**
 
-<details>
-<summary>5. Запуск процесса 2: контрольная строка</summary>
+**A:** For two it is the only one in stock, for four the price coincided with MOYO and Foxtrot has the higher priority (COMFY is not in stock). This depends on the assumption "all Foxtrot items are in stock".
 
-![SamsungComparison: 425 входных строк = 104 минимум + 321 остальные](docs/img/05_output_comparison.png)
+**Q: What does the status "Нет кода модели SM-…" mean?**
 
-Журнал: `Всего входных: 425 | Минимум: 104 | Остальные: 321 | Сумма: 425`. Слева в Explorer зависимости проекта SamsungComparison (пакеты Excel, System, Testing, UIAutomation, WebAPI). Файлы `AGENTS.md` и `CLAUDE.md`, видимые в Explorer, создаёт инструментарий UiPath, в репозиторий они не входят.
+**A:** The row cannot be matched by code (9 rows: 8 Refurbished on MOYO and 1 Foxtrot card). Such rows are not lost, they go to "Остальные" with their own status.
 
 </details>
 
 <details>
-<summary>6. Проверка на Python: реальные данные</summary>
+<summary>Testing (7 questions)</summary>
 
-![expected.py: сводка по реальным данным](docs/img/06_python_test_A-D.png)
+**Q: Why is test A–D needed if the process works on real data?**
 
-Запуск `expected.py` в PyCharm: файлы comfy, foxtrot, moyo (169, 109, 147 строк), сводка «РЕАЛЬНЫЕ ДАННЫЕ» (`425 | 104 | 321 | 425`) и распределение статусов, затем блок «Пригодность кодов для теста» с ценами и наличием четырёх кодов A–D. На скриншоте версия скрипта с жёстко прописанной папкой; в репозитории папку можно передать аргументом ([раздел 13.3](#133-expectedpy-независимая-проверка)).
+**A:** On real data the prices of all shops coincided, so the branches "Дороже минимальной цены" and "Нет в наличии ни в одном магазине" never executed. A branch that never ran is confirmed by nothing, so I created the situations deliberately.
+
+**Q: What do edits A, B, C and D check?**
+
+**A:** A: the MOYO price is lower (a different winner, "Дороже минимальной"). B: the Foxtrot item is unavailable (exclusion from the minimum). C: the code is removed at COMFY (status "Нет кода"). D: the model is unavailable everywhere (status "Нет в наличии ни в одном магазине").
+
+**Q: What are the expected and actual results of the test?**
+
+**A:** Minimum 102, other 323, sum 425; it matched expected.py for all statuses. The minimum decreased by 2 because models C and D stopped winning.
+
+**Q: What does expected.py do and what is its limitation?**
+
+**A:** It independently repeats the rules in Python and compares the result with UiPath. Limitations: the rules are the same, so it catches implementation errors but not errors of understanding the task; moreover it prints a summary and does not compare the output Excel line by line.
+
+**Q: What three layers of checks does the solution have?**
+
+**A:** Self-checks inside the process, the independent re-computation expected.py, the control test A–D on copies of files.
+
+**Q: What did you not check?**
+
+**A:** A run on Windows and in other Studio versions, operation in Orchestrator, UiPath test cases, resilience to layout changes, availability inside the card.
+
+**Q: How can you prove that 104 is right?**
+
+**A:** The process log, expected.py and the independent re-computation from the xlsx agreed (425 / 104 / 321, COMFY 98 and Foxtrot 6). In addition, all 104 codes out of 179 unique ones exist in all three shops.
 
 </details>
 
 <details>
-<summary>7. Проверка на Python: расчёт для теста A–D</summary>
+<summary>RPA and UiPath beyond the project (8 questions)</summary>
 
-![expected.py: сводка после правок A–D](docs/img/07_python_test_A-D.png)
+**Q: What does the UiPath platform consist of?**
 
-Продолжение вывода: блок «ПОСЛЕ ПРАВОК ТЕСТА A–D» с ожидаемым результатом `425 | 102 | 323 | 425` и статусами (186, 102, 60, 46, 16, 10, 3, 2). Процесс завершился с кодом 0.
+**A:** Studio (development), Robot (execution), Orchestrator (running, queues, assets, logs), Assistant (running on the user's machine).
+
+**Q: How do attended and unattended robots differ?**
+
+**A:** Attended is started by a person in their session, unattended works on a server on a schedule or an event without a person.
+
+**Q: Name the REFramework states.**
+
+**A:** Init, Get Transaction Data, Process Transaction, End Process. Settings are read from Config.xlsx, items are taken from a queue.
+
+**Q: Business Exception and System Exception: what is the difference?**
+
+**A:** Business: the data breaks a rule, a retry will not help, the transaction is Failed. System: a technical failure, the transaction is retried with an application restart.
+
+**Q: What are queues, assets and triggers for?**
+
+**A:** A queue stores items with states for parallel processing and retries; assets store settings and credentials; triggers start a process on a schedule or an event.
+
+**Q: Where to store passwords?**
+
+**A:** In Orchestrator as a Credential asset or in a protected store, never in code, Excel or the log.
+
+**Q: How to make a selector reliable?**
+
+**A:** Rely on stable attributes (id, data-testid, class), do not use dynamic values and texts with numbers, use an anchor or fuzzy mode if needed.
+
+**Q: What would you improve in the solution?**
+
+**A:** Move URLs and thresholds to Config.xlsx or Assets, make the sheets parameters, check availability inside the Foxtrot card, add a schedule and notifications, UiPath test cases, grouping instead of scanning.
 
 </details>
 
 <details>
-<summary>8. Журнал UiPath на тестовых данных A–D</summary>
+<summary>Error reference (7 questions)</summary>
 
-![Журнал процесса 2 на тестовых данных: минимум 102, остальные 323](docs/img/08_uipath_test_A-D_log.png)
+**Q: How do you diagnose an error?**
 
-Фактический результат UiPath на изменённых копиях файлов: `Всего входных: 425 | Минимум: 102 | Остальные: 323 | Сумма: 425`. Совпадает с расчётом `expected.py` на предыдущем скриншоте. На холсте видна ветка Else с `Throw` и блок Catch.
+**A:** I read the message in full, look at the Call Stack (which activity and file), the values in Locals, reproduce on a minimal piece and fix the cause, not the symptom.
+
+**Q: What to do on a TimeoutException in Extract Table Data?**
+
+**A:** Check that the page has loaded and the tab is the right one. In the project each site has its own block with "open if not open / close always"; add a Delay if needed.
+
+**Q: Why could an empty xlsx with one header row appear?**
+
+**A:** Earlier the completeness check only wrote a warning and did not stop the write. Now Throw stands before the write.
+
+**Q: What does the error "ILocalResource to Workbook" mean and how to fix it?**
+
+**A:** The path resource was put into the "Workbook" field. The path goes into the File field, "Workbook" is left empty.
+
+**Q: Tell about the availability error on MOYO.**
+
+**A:** The regex over the words "закончил/закінчил" did not catch "закінчився", and 41 unavailable items counted as available. I went back to the simple rule: "Наличие" is empty and the price is above zero.
+
+**Q: What was wrong with Extract as Workflow?**
+
+**A:** Extra activities (reading the COMFY counter) got into the shared file Common_ValidateAndSave, and while scraping Foxtrot the process failed on Get Text "169 товаров". The shared file must contain only the check and the write.
+
+**Q: What was the hardest problem and what did it teach?**
+
+**A:** 144 instead of 148 on MOYO: text with a number in the button selector. The conclusion: look for buttons by stable attributes and check the result against the reference on the site.
+
+</details>
+
+## 17. Screenshots
+
+Nine illustrations: the designer and run logs in UiPath Studio, the Python check, the argument-passing window. Each lies in [`docs/img`](docs/img) and expands when you click its title.
+
+<details>
+<summary>1. The process 1 designer: <code>SamsungScraping/Main.xaml</code></summary>
+
+![SamsungScraping: Main.xaml in the UiPath Studio designer](docs/img/01_designer_scraping.png)
+
+The structure described in [section 4.1](#41-the-mainxaml-orchestrator) is visible: Try Catch and Process Tracking Scope, two assignments (`minCoverage`, `outputFolder`), Create Folder and the first Retry Scope with the call of `Scrape_Comfy.xaml`. Below are the project arguments; the status bar says "VB, Cross-platform version" (in Russian in the interface).
 
 </details>
 
 <details>
-<summary>9. Передача аргументов в <code>Common_ValidateAndSave</code></summary>
+<summary>2. A process 1 run: the site counters</summary>
 
-![Окно Invoke Workflow File: Arguments для Common_ValidateAndSave](docs/img/09_invoke_workflow_arguments.png)
+![A SamsungScraping run: declared on the site and collected](docs/img/02_output_scraping.png)
 
-Окно «Словарь» активности Invoke Workflow File, вызывающей общий workflow из `Scrape_Comfy.xaml`: восемь аргументов с типами и направлениями (`in_MinCoverage`: Double, In; `in_SheetName`, `in_OutputFolder`, `in_FileName`, `in_SectionUrl`: String, In; `siteCountText`: String, In; `siteCount`: Int32, In; `ExtractedData`: DataTable, InOut). Подробнее в [разделах 2.5](#25-переменные-и-аргументы) и [5.1](#51-входы).
+The Output panel during scraping. For COMFY and Foxtrot the lines `заявлено на сайте: 169 | собрано: 169` and `109 | 109`. The orange MOYO warning: `сырых строк 258, без цены: 111` and a list of dropped titles (colour circles on the cards) with links. On the left the Explorer shows the project, its dependencies and the six process files.
 
 </details>
 
-## 18. Структура проекта
+<details>
+<summary>3. The end of the scraping log</summary>
 
-Дерево показывает папку Solution, в которой лежит файл `SamsungPriceAutomation.uipx`. В монорепозитории `tasks` она находится по пути `rpa/SamsungPriceAutomation/`.
+![End of the scraping log: MOYO declared 148, collected 147](docs/img/03_output_scraping.png)
+
+The tail of the same log: the continuation of the MOYO rows without a price, the final line `moyo.xlsx | заявлено на сайте: 148 | собрано: 147` and the process run time `00:02:21`. The Catch line with "Критическая ошибка процесса" on the canvas is part of the error handling ([section 4.1](#41-the-mainxaml-orchestrator)).
+
+</details>
+
+<details>
+<summary>4. The process 2 designer: <code>SamsungComparison/Main.xaml</code></summary>
+
+![SamsungComparison: Main.xaml in the UiPath Studio designer](docs/img/04_designer_comparison.png)
+
+The lower part of process 2: the Else branch with `Throw` ("files not found…"), the Catch block with writing "Ошибка сравнения: …" and a repeated Throw, an empty Finally. Below is the variables panel (`outputFolder`, `dtComfy`, `dtFoxtrot` and others; [section 6.4](#64-variables-of-process-2)).
+
+</details>
+
+<details>
+<summary>5. A process 2 run: the control line</summary>
+
+![SamsungComparison: 425 input rows = 104 minimum + 321 other](docs/img/05_output_comparison.png)
+
+The log: `Всего входных: 425 | Минимум: 104 | Остальные: 321 | Сумма: 425`. On the left the Explorer shows the dependencies of the SamsungComparison project (the Excel, System, Testing, UIAutomation and WebAPI packages). The files `AGENTS.md` and `CLAUDE.md` visible in the Explorer are created by UiPath tooling and are not part of the repository.
+
+</details>
+
+<details>
+<summary>6. The Python check: real data</summary>
+
+![expected.py: the summary on real data](docs/img/06_python_test_A-D.png)
+
+Running `expected.py` in PyCharm: the files comfy, foxtrot, moyo (169, 109, 147 rows), the "РЕАЛЬНЫЕ ДАННЫЕ" (real data) summary (`425 | 104 | 321 | 425`) and the distribution of statuses, then the block "Пригодность кодов для теста" (suitability of codes for the test) with prices and availability of the four codes A–D. The screenshot shows the script version with a hard-coded folder; in the repository the folder can be passed as an argument ([section 13.3](#133-expectedpy-the-independent-check)).
+
+</details>
+
+<details>
+<summary>7. The Python check: the calculation for test A–D</summary>
+
+![expected.py: the summary after edits A–D](docs/img/07_python_test_A-D.png)
+
+The continuation of the output: the block "ПОСЛЕ ПРАВОК ТЕСТА A–D" (after the test A–D edits) with the expected result `425 | 102 | 323 | 425` and the statuses (186, 102, 60, 46, 16, 10, 3, 2). The process finished with exit code 0.
+
+</details>
+
+<details>
+<summary>8. The UiPath log on the A–D test data</summary>
+
+![The process 2 log on test data: minimum 102, other 323](docs/img/08_uipath_test_A-D_log.png)
+
+The actual UiPath result on the edited copies of the files: `Всего входных: 425 | Минимум: 102 | Остальные: 323 | Сумма: 425`. It matches the `expected.py` calculation on the previous screenshot. The canvas shows the Else branch with `Throw` and the Catch block.
+
+</details>
+
+<details>
+<summary>9. Passing arguments to <code>Common_ValidateAndSave</code></summary>
+
+![Invoke Workflow File window: Arguments for Common_ValidateAndSave](docs/img/09_invoke_workflow_arguments.png)
+
+The "Dictionary" window of the Invoke Workflow File activity that calls the shared workflow from `Scrape_Comfy.xaml`: eight arguments with types and directions (`in_MinCoverage`: Double, In; `in_SheetName`, `in_OutputFolder`, `in_FileName`, `in_SectionUrl`: String, In; `siteCountText`: String, In; `siteCount`: Int32, In; `ExtractedData`: DataTable, InOut). More in [sections 2.5](#25-variables-and-arguments) and [5.1](#51-inputs).
+
+</details>
+
+## 18. Project structure
+
+The tree shows the Solution folder that contains the file `SamsungPriceAutomation.uipx`. In the `tasks` monorepo it lives at `rpa/SamsungPriceAutomation/`.
 
 ```text
 SamsungPriceAutomation/
-├── SamsungPriceAutomation.uipx      манифест Solution UiPath (открывать этот файл в Studio)
-├── resources/                       описания ресурсов Solution, генерирует Studio
-├── SamsungScraping/                 процесс 1
-│   ├── Main.xaml                    оркестратор: три магазина подряд, Retry Scope и Try Catch
-│   ├── Scrape_Comfy.xaml            по одному сценарию на магазин
+├── SamsungPriceAutomation.uipx      UiPath Solution manifest (open this file in Studio)
+├── resources/                       Solution resource definitions generated by Studio
+├── SamsungScraping/                 process 1
+│   ├── Main.xaml                    orchestrator: three shops in a row, Retry Scope and Try Catch
+│   ├── Scrape_Comfy.xaml            one scenario per shop
 │   ├── Scrape_Foxtrot.xaml
 │   ├── Scrape_Moyo.xaml
-│   ├── Common_ValidateAndSave.xaml  общая проверка полноты и запись Excel
-│   ├── .objects/                    Object Repository: селекторы для сценариев Scrape_*
-│   ├── .settings/, .project/, .tmh/ настройки проекта и служебные файлы Studio
-│   ├── entry-points.json            точки входа и аргументы
-│   ├── Main.xaml.json               описание аргументов Main.xaml
-│   ├── project.json                 паспорт проекта: зависимости, язык выражений, тип
+│   ├── Common_ValidateAndSave.xaml  shared completeness check and Excel writer
+│   ├── .objects/                    Object Repository: selectors for the Scrape_* scenarios
+│   ├── .settings/, .project/, .tmh/ project settings and Studio service files
+│   ├── entry-points.json            entry points and arguments
+│   ├── Main.xaml.json               description of the Main.xaml arguments
+│   ├── project.json                 project passport: dependencies, expression language, type
 │   └── project.uiproj
-├── SamsungComparison/               процесс 2
-│   ├── Main.xaml                    проверка входа, сопоставление, три прохода, самопроверки, запись
+├── SamsungComparison/               process 2
+│   ├── Main.xaml                    input check, matching, three passes, self-checks, writing
 │   ├── .objects/, .settings/, .project/, .tmh/
 │   ├── entry-points.json
 │   ├── Main.xaml.json
 │   ├── project.json
 │   └── project.uiproj
 ├── results/
-│   ├── 2026-11-26/                  боевой прогон: comfy, foxtrot, moyo и два итоговых файла
-│   ├── test-A-D/                    контрольный тест: изменённые входные файлы и результат
+│   ├── 2026-11-26/                  real run: comfy, foxtrot, moyo and the two result files
+│   ├── test-A-D/                    control test: edited inputs and the result
 │   └── README.md
 ├── verification/
-│   ├── expected.py                  независимый пересчёт на Python
+│   ├── expected.py                  independent re-computation in Python
 │   └── requirements.txt
 ├── docs/
-│   ├── test_protocol.txt            протокол контрольного теста A–D
-│   ├── run_log.txt                  журналы запусков UiPath (сокращены, см. шапку файла)
-│   └── img/                         девять иллюстраций
+│   ├── test_protocol.txt            protocol of the control test A–D
+│   ├── run_log.txt                  UiPath run logs (shortened, see the file header)
+│   └── img/                         nine illustrations
 ├── .gitignore
 ├── .gitattributes
-├── README.md                        этот файл (русская версия)
-└── README_EN.md                     английская версия
+├── README.md                        this file (English version)
+├── README_RUS.md                    Russian version
+└── README_UKR.md                    Ukrainian version
 ```
 
-### Назначение важных файлов
+### Purpose of the important files
 
-| Файл или папка | Назначение |
+| File or folder | Purpose |
 | --- | --- |
-| `SamsungPriceAutomation.uipx` | точка открытия решения в UiPath Studio; перечисляет оба проекта |
-| `SamsungScraping/Main.xaml` | главный файл процесса 1 (указан в `project.json` как точка входа); не переименовывать |
-| `SamsungScraping/Scrape_*.xaml` | сборщики трёх магазинов: открывают раздел, читают счётчик, извлекают таблицу |
-| `SamsungScraping/Common_ValidateAndSave.xaml` | проверка полноты и запись Excel, общий для трёх сборщиков |
-| `SamsungComparison/Main.xaml` | весь процесс 2: проверка входа, три прохода, самопроверки, запись |
-| `project.json` | имя и описание проекта, главный файл, пакеты (`dependencies`), язык выражений VisualBasic, тип Portable |
-| `entry-points.json`, `Main.xaml.json` | описание точки входа и её аргументов (имена, типы, значения по умолчанию) |
-| `.objects/` | Object Repository: селекторы счётчиков, контейнеров и кнопок; на них ссылаются `Scrape_*.xaml` по идентификаторам. Без папки сборщики не найдут элементы страниц |
-| `.settings/` | настройки проекта (таймауты, задержки активностей UI Automation) |
-| `.project/` | `design.json` и кэш привязок пакетов `PackageBindingsMetadata.json` (генерирует Studio) |
-| `.tmh/config.json` | служебный файл Studio (менеджер тестов) |
-| `resources/` | описания ресурсов Solution (package, process) |
-| `results/` | файлы Excel боевого прогона и контрольного теста (снимок данных на дату) |
-| `verification/expected.py`, `requirements.txt` | независимый пересчёт и зависимость (`openpyxl==3.1.5`) |
-| `docs/test_protocol.txt`, `docs/run_log.txt`, `docs/img/` | протокол теста, журналы запусков, скриншоты |
-| `.gitignore` | исключает из Git локальный кэш Studio (`.local/`, `.screenshots/`, `.storage/`), окружение Python, служебные файлы IDE и macOS, файлы-инструкции для ИИ-агентов, которые генерирует инструментарий UiPath |
-| `.gitattributes` | единые переводы строк (LF), двоичные файлы (`xlsx`, `png`) не изменяются, файлы, которые Studio генерирует сама, помечены как сгенерированные |
+| `SamsungPriceAutomation.uipx` | the entry point for opening the solution in UiPath Studio; lists both projects |
+| `SamsungScraping/Main.xaml` | the main file of process 1 (specified in `project.json` as the entry point); do not rename |
+| `SamsungScraping/Scrape_*.xaml` | the scrapers of the three shops: open the section, read the counter, extract the table |
+| `SamsungScraping/Common_ValidateAndSave.xaml` | completeness check and Excel write, shared by the three scrapers |
+| `SamsungComparison/Main.xaml` | the whole of process 2: input check, three passes, self-checks, writing |
+| `project.json` | project name and description, main file, packages (`dependencies`), expression language VisualBasic, type Portable |
+| `entry-points.json`, `Main.xaml.json` | description of the entry point and its arguments (names, types, default values) |
+| `.objects/` | Object Repository: selectors of counters, containers and buttons; `Scrape_*.xaml` refer to them by identifiers. Without this folder the scrapers will not find the page elements |
+| `.settings/` | project settings (timeouts, delays of UI Automation activities) |
+| `.project/` | `design.json` and the package-bindings cache `PackageBindingsMetadata.json` (generated by Studio) |
+| `.tmh/config.json` | a Studio service file (test manager) |
+| `resources/` | Solution resource definitions (package, process) |
+| `results/` | Excel files of the real run and the control test (a data snapshot for a date) |
+| `verification/expected.py`, `requirements.txt` | the independent re-computation and its dependency (`openpyxl==3.1.5`) |
+| `docs/test_protocol.txt`, `docs/run_log.txt`, `docs/img/` | the test protocol, run logs, screenshots |
+| `.gitignore` | keeps out of Git the local Studio cache (`.local/`, `.screenshots/`, `.storage/`), the Python environment, IDE and macOS service files, and the AI-agent instruction files generated by UiPath tooling |
+| `.gitattributes` | uniform line endings (LF), binary files (`xlsx`, `png`) are left unchanged, files that Studio generates itself are marked as generated |
 
-Что не хранится в репозитории: `.local/` (кэш пакетов), `.screenshots/` и `.storage/` (временные данные запусков), `venv/`, `.idea/`, `.DS_Store`, `AGENTS.md` и `CLAUDE.md`.
+Not stored in the repository: `.local/` (package cache), `.screenshots/` and `.storage/` (temporary run data), `venv/`, `.idea/`, `.DS_Store`, `AGENTS.md` and `CLAUDE.md`.
 
-## Данные и оговорка
+## Data and disclaimer
 
-Названия, цены и ссылки в файлах результатов — снимок публично видимых листингов магазинов, собранный для демонстрации. Проект не связан с COMFY, Foxtrot, MOYO и Samsung; все товарные знаки принадлежат их владельцам. Перед многократным запуском сборщика проверьте условия использования и `robots.txt` каждого магазина.
+The titles, prices and links in the result files are a snapshot of publicly visible shop listings, collected for demonstration. This project is not affiliated with COMFY, Foxtrot, MOYO or Samsung; all trademarks belong to their owners. Before running the scraper repeatedly, check each shop's terms of use and `robots.txt`.
 
-## Лицензия
+## License
 
-Лицензия не указана: по умолчанию действует стандартное авторское право, все права сохранены. Код опубликован для ознакомления.
+No licence is specified: the default copyright applies and all rights are reserved. The code is published for review.
 
-## Автор
+## Author
 
 [@Shrekulka](https://github.com/Shrekulka)

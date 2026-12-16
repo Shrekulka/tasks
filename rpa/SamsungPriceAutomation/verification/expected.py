@@ -4,7 +4,7 @@
 файлам (comfy.xlsx, foxtrot.xlsx, moyo.xlsx) и печатает итоги. Числа нужно сравнить
 с тем, что записал UiPath-процесс (104 / 321 / сумма 425 на данных от 26.11.2026).
 
-Запуск из корня репозитория:
+Запуск из папки проекта (рядом с файлом SamsungPriceAutomation.uipx):
     python verification/expected.py                       # папка results/2026-11-26
     python verification/expected.py путь/к/папке_с_xlsx   # любая другая папка
 """
